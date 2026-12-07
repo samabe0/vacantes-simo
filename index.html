@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Sara María Bernal Jiménez">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vacantes en concursos de méritos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="theme-color" content="#7a56a6">
+<style>
+/* VOICE: herramienta de consulta tranquila, como el panel de concursos (lila, aire, letra clara).
+   IDEA: el mapa de vacantes que se marca con lápiz: casillas por carrera y el mapa se colorea.
+   PICTURE: mapa real de Colombia por departamento, más oscuro con más vacantes.
+   COLOUR and TYPE: lila dominante, blanco o ciruela de noche, durazno para lo elegido; Inter.
+   LAYOUT: casillas arriba, mapa y ranking lado a lado, tabla de OPEC debajo; en el celular, todo en columna. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#faf7fb,#1d1a21);--panel:light-dark(#fff,#26222b);--ink:light-dark(#4b4453,#ece6f2);--muted:light-dark(#857a8e,#a79db1);
+  --line:light-dark(#efe7f1,#3a3441);--primary:light-dark(#8d7bc0,#b3a3e6);--peach:light-dark(#d98a66,#eeb596);
+  --lila-b:light-dark(#f1ecfb,#2f2a3d);--gris-b:light-dark(#f3eff5,#2d2833);--tinta:light-dark(#fff,#1d1a21);
+  --verde:light-dark(#3f7d5c,#8fcfab);--verde-b:light-dark(#e8f5ee,#22332a);--ambar:light-dark(#8a6a1f,#e3c27a);--ambar-b:light-dark(#fdf4e3,#3a3122)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.envoltura{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px) 48px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 6px;text-wrap:balance;font-weight:750;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px}
+.tarjeta{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,22px);margin-top:16px}
+.procesos{margin-top:14px}
+/* Un color por concurso: --c lo pone abrirProceso() en <body>; el mapa y las casillas lo usan. */
+body{--c:var(--primary)}
+.c0{--c:light-dark(#0f8b8d,#4fd1c5)}.c1{--c:light-dark(#d9480f,#ff8a65)}.c2{--c:light-dark(#6f4bb2,#b39ddb)}
+.c3{--c:light-dark(#b07800,#ffca28)}.c4{--c:light-dark(#2d6cdf,#82b1ff)}.c5{--c:light-dark(#c2185b,#f48fb1)}
+.inicio h2{font-size:clamp(22px,3vw,28px);margin:18px 0 4px}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;margin-top:16px}
+.tconc{display:block;text-align:left;border:0;border-radius:20px;padding:20px 22px 18px;background:color-mix(in srgb,var(--c) 14%,var(--panel));
+  border-top:8px solid var(--c);cursor:pointer;transition:transform .15s,box-shadow .15s;min-height:44px;color:var(--ink)}
+.tconc:hover{transform:translateY(-3px);box-shadow:0 10px 24px color-mix(in srgb,var(--c) 30%,transparent)}
+.tconc h3{font-size:19px;line-height:1.25;margin:0 0 8px}
+.tconc .estado{display:inline-block;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--c);color:var(--tinta);font-weight:600}
+.tconc .nums{display:flex;gap:22px;margin:14px 0 10px}
+.tconc .nums b{display:block;font-size:28px;line-height:1.05;color:var(--c);font-variant-numeric:tabular-nums}
+.tconc .nums span{font-size:12.5px;color:var(--muted)}
+.tconc .ir{font-weight:700;color:var(--c)}
+.banda{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-radius:18px;padding:14px 18px;background:color-mix(in srgb,var(--c) 18%,var(--panel));border-left:8px solid var(--c)}
+.banda h2{margin:0;font-size:clamp(19px,2.4vw,24px);flex:1 1 320px}
+.banda .estado{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--c);color:var(--tinta);font-weight:600}
+.volver{border:1px solid var(--c);background:var(--panel);color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:600;min-height:44px}
+.cifra b{color:var(--c)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+.proc{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;text-align:left;font-size:14px;min-height:44px}
+.proc.activa{border-color:var(--primary);background:var(--lila-b)}
+.proc small{display:block;color:var(--muted);font-size:12.5px}
+.casillas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.casilla{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13.5px;cursor:pointer;user-select:none;min-height:36px}
+.casilla input{margin:0;accent-color:var(--primary);width:16px;height:16px}
+.casilla.activa{background:var(--c);border-color:var(--c);color:var(--tinta)}
+.casilla input{accent-color:var(--c)}
+.enlace{background:none;border:0;text-decoration:underline;font-size:13.5px;padding:6px}
+.cifras{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0 4px}
+.cifra b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.cifra span{color:var(--muted);font-size:13px}
+.mapa-y-rank{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:10px}
+@media(max-width:760px){.mapa-y-rank{grid-template-columns:minmax(0,1fr)}}
+.mapa{width:100%;max-width:470px;height:auto;display:block;margin:0 auto}
+.depto{stroke:var(--panel);stroke-width:1.2;cursor:pointer;transition:fill .15s}
+.depto:hover{stroke:var(--ink);stroke-width:2}
+.depto.sel{stroke:var(--peach);stroke-width:3.5}
+.muni{stroke:var(--panel);stroke-width:.8;cursor:pointer;transition:fill .15s}
+.muni:hover{stroke:var(--ink);stroke-width:1.6}
+.muni.sel{stroke:var(--peach);stroke-width:3}
+.cab-mapa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ubicacion{margin-left:auto;display:flex;align-items:center;gap:6px;border:0;background:none;padding:2px;cursor:pointer;font-size:11.5px;color:var(--muted)}
+.ubicacion svg{width:84px;height:auto;display:block}
+.ubicacion path{fill:color-mix(in srgb,var(--muted) 38%,var(--panel));stroke:var(--panel);stroke-width:3}
+.ubicacion path.aqui{fill:var(--c);stroke:var(--ink);stroke-width:6;paint-order:stroke}
+.muestra-rayas{background:repeating-linear-gradient(45deg,transparent 0 2.5px,#e0702a 2.5px 4.5px) !important;border-color:#e0702a !important}
+.cuadrito{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.fila-rank.sin .pista-barra i,.fila-rank.sin .pista i{background:repeating-linear-gradient(45deg,color-mix(in srgb,#e0702a 35%,transparent) 0 3px,#e0702a 3px 6px) !important}.cab-mapa h3{margin:0;font-size:17px}
+.nota-mun{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.45}
+.fila-rank.sin .nom{font-style:italic}
+.recuadro{fill:none;stroke:var(--line);stroke-dasharray:3 3}
+.rot-sai{font-size:10px;fill:var(--muted);text-anchor:middle}
+.rot-sel{font-size:15px;font-weight:700;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--panel);stroke-width:4px;pointer-events:none}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);justify-content:center;margin-top:8px}
+.leyenda i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+.fila-rank{display:grid;grid-template-columns:minmax(90px,170px) 1fr 58px;gap:10px;align-items:center;width:100%;border:0;background:none;padding:7px 8px;border-radius:9px;text-align:left;font-size:14px;min-height:40px}
+.fila-rank:hover,.fila-rank.sel{background:var(--gris-b)}
+.fila-rank .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pista{height:9px;background:var(--gris-b);border-radius:99px;overflow:hidden}.pista i{display:block;height:100%;background:var(--c);border-radius:99px}
+.val{text-align:right;font-variant-numeric:tabular-nums}
+.cab-tabla{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.cab-tabla h2{font-size:20px;margin:0}
+input[type=search]{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(100%,360px)}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.fila{cursor:pointer}tr.fila:hover td{background:var(--gris-b)}
+tr.abierta td{background:var(--lila-b)}
+.det td{background:var(--lila-b);padding:4px 14px 14px}
+dl{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;margin:6px 0;font-size:13.5px}
+dt{color:var(--muted)}dd{margin:0;white-space:pre-line}
+.prob{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12.5px;background:var(--gris-b)}
+.prob.alta{background:var(--verde-b);color:var(--verde)}.prob.media{background:var(--ambar-b);color:var(--ambar)}
+.mas{display:block;margin:12px auto 0;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 18px;min-height:44px}
+.aviso{background:var(--ambar-b);color:var(--ambar);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--panel);font-size:13px;padding:7px 10px;border-radius:9px;display:none;max-width:260px}
+.sello{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px;padding:6px 12px;border-radius:999px;background:var(--lila-b);font-size:13.5px;color:var(--ink)}
+.sello b{color:inherit;font-weight:600}.sello:empty{display:none}
+.salidas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px}
+.salidas .volver{min-height:40px;padding:6px 12px;font-size:14px}.salidas .sub{font-size:12.5px}
+.solo-impresion{display:none}
+.graficas{margin:10px 0;border:1px solid var(--line);border-radius:14px;padding:2px 14px;background:var(--panel)}
+.graficas>summary{cursor:pointer;font-weight:600;padding:10px 0}
+.graf-rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px 30px;padding:4px 0 14px}
+.graf h3{font-size:14.5px;margin:0 0 2px}.graf>.sub{display:block;margin-bottom:8px;font-size:12.5px}.graf h3+.sub+h3,.graf .otro{margin-top:14px}
+.barra-fila{display:grid;grid-template-columns:minmax(84px,40%) 1fr auto;gap:8px;align-items:center;width:100%;background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:26px}
+.barra-fila .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.barra-fila .b{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--primary);min-width:2px}
+.barra-fila .v{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.barra-fila:hover .b,.barra-fila:focus-visible .b{filter:brightness(.88)}.barra-fila.on .n{font-weight:700}.barra-fila.on .b{background:var(--peach)}
+.largas .barra-fila{grid-template-columns:1fr auto;row-gap:2px;padding:5px 0}.largas .n{grid-column:1/-1;white-space:normal;line-height:1.25}
+.tramos{display:flex;gap:2px;height:22px;border-radius:6px;overflow:hidden;margin:4px 0 8px}
+.tramos span{min-width:4px}.t-alta{background:var(--verde)}.t-media{background:var(--ambar)}.t-baja{background:var(--muted)}.t-nada{background:var(--line)}
+.leyenda{display:grid;gap:3px;font-size:13px;margin-bottom:4px}.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.graf .chispa{max-width:100%;height:70px}
+:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:2px 0 16px}
+.cifra{background:var(--gris-b);border-radius:12px;padding:10px 12px;display:grid;gap:1px}
+.cifra b{font-size:24px;line-height:1.15;color:var(--ink)}.cifra>span{font-size:13.5px}.cifra .sub{font-size:12px}
+.dona-caja{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:6px 0}.dona{width:150px;height:150px;flex:none}
+.dona-n{font-size:19px;font-weight:700;fill:var(--ink)}.dona-t{font-size:9.5px;fill:var(--muted)}
+.dona-caja .leyenda{flex:1;min-width:150px}
+.ley{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;align-items:center;background:none;border:0;font:inherit;color:inherit;text-align:left;padding:5px 4px;border-radius:8px;cursor:pointer;width:100%}
+.ley:hover,.ley.on{background:var(--gris-b)}.ley i{margin:0;width:12px;height:12px}.ley .sub{font-variant-numeric:tabular-nums}
+.cols{display:flex;gap:6px;align-items:stretch;height:170px;margin:8px 0;border-bottom:1px solid var(--line)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;background:none;border:0;font:inherit;color:inherit;padding:0;cursor:pointer;position:relative;padding-bottom:20px}
+.col .b{width:100%;max-width:46px;border-radius:4px 4px 0 0;background:var(--lila-b);border:1px solid var(--primary);border-bottom:0}
+.col.top .b{background:var(--primary)}.col.on .b{background:var(--peach);border-color:var(--peach)}.col:hover .b{filter:brightness(.92)}
+.col .v{font-size:12.5px;font-variant-numeric:tabular-nums}.col.top .v{font-weight:700}
+.col .n{position:absolute;bottom:2px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.graf.ancha{margin:0 0 18px}.cuad{border-collapse:separate;border-spacing:2px;font-size:12.5px;width:auto}
+.cuad th{font-weight:600;text-align:left;padding:2px 8px 2px 0;white-space:nowrap;border:0;background:none}
+.cuad thead th{vertical-align:bottom;padding:0 0 4px;text-align:center}.cuad thead th span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:400;color:var(--muted);max-height:110px;overflow:hidden}
+.cuad td{padding:0;border:0;text-align:center;min-width:38px}.cuad td.cero{color:var(--line)}
+.cuad td button{width:100%;min-height:30px;border:0;border-radius:5px;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);cursor:pointer}
+.cuad td button:hover,.cuad td button:focus-visible{outline:2px solid var(--ink)}
+.ojo{display:inline-block;font-size:11.5px;background:var(--ambar-b);color:var(--ambar);border-radius:99px;padding:1px 7px;white-space:nowrap}
+.novedades.duda{background:var(--ambar-b)}
+@media print{.graficas{display:none}}
+th .orden{background:none;border:0;font:inherit;color:inherit;font-weight:inherit;padding:4px 2px;cursor:pointer;white-space:nowrap}
+th .orden:hover{text-decoration:underline}th .orden.on{color:var(--ink);font-weight:700}
+.ordenar{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted)}
+.ordenar select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:40px}
+.guia{margin:8px 0 2px;font-size:14px}.guia summary{cursor:pointer;font-weight:600;color:var(--muted);padding:6px 0}
+.guia ul{margin:6px 0 4px;padding-inline-start:20px;display:grid;gap:5px}
+.chispa{display:block;max-width:260px;width:100%;height:44px;margin-top:4px}
+.chispa polyline{fill:none;stroke:var(--c, var(--primary));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.chispa circle{fill:var(--c, var(--primary))}
+td .anio{font-size:11.5px;line-height:1.2}
+@media(max-width:600px){td .anio{display:inline;margin-inline-start:6px}}
+@media print{
+  body{background:#fff}.banda button,.tarjeta:not(#opec),#buscar,.novedades button,.salidas,.estrella,.sello .enlace,.sello .aviso-sello,.mas,#intro,.cab-tabla .enlace,.tip,td.fav,th:first-child{display:none!important}
+  .tarjeta{box-shadow:none;border:0;padding:0}.scroll{overflow:visible}table{font-size:11px}tr.fila{break-inside:avoid}
+  .solo-impresion{display:block;font-size:11px;margin-top:8px}
+}
+.sello .enlace{font-weight:700;color:inherit;padding:4px 6px;min-height:32px}.sello .aviso-sello{font-weight:600}
+.sello.viejo{background:var(--ambar-b);color:var(--ambar)}
+.delta{font-size:11.5px;font-weight:700;margin-inline-start:5px;white-space:nowrap}.delta.mal{color:var(--ambar)}.delta.bien{color:var(--verde)}
+.nueva{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--verde-b);color:var(--verde);margin-inline-start:6px;vertical-align:middle}
+.novedades{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:var(--lila-b);border-radius:12px;padding:9px 14px;font-size:14px;margin:12px 0 4px}
+.novedades .volver{min-height:36px;padding:5px 12px;font-size:13.5px}.novedades .volver.on{background:var(--c);color:var(--tinta)}
+.estrella{background:none;border:0;font-size:21px;line-height:1;min-width:40px;min-height:40px;color:var(--muted);border-radius:10px}
+.estrella.on{color:var(--ambar)}.estrella:hover{background:var(--gris-b)}
+td.fav{padding:0 2px;width:44px}
+.buscar-inicio{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:14px 0 6px;padding:16px 18px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.buscar-inicio label{font-weight:700;font-size:17px;flex-basis:100%}
+.buscar-inicio input{font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);flex:1 1 240px;min-height:46px}
+.buscar-inicio .volver{--c:var(--primary);background:var(--primary);color:var(--tinta);border-color:var(--primary)}
+.buscar-inicio .sub{flex-basis:100%;font-size:13px}
+.resultados{display:grid;gap:8px;flex-basis:100%;margin-top:6px}
+.resultado{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;text-align:left;border:0;border-left:6px solid var(--c);border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--c) 12%,var(--panel));min-height:44px}
+.resultado b{font-size:15.5px}.resultado .ir{margin-inline-start:auto;font-weight:700;color:var(--c)}
+.tconc .cambio{display:block;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.inicio h2.menor{font-size:19px;margin-top:22px}
+@media(max-width:600px){.stack tr.fila{position:relative}.stack tr.fila td.fav{position:absolute;inset-inline-end:0;top:2px;padding:0;width:auto}.stack tr.fila td.fav::before{content:none}}
+.pie{color:var(--muted);font-size:13px;margin-top:22px}.pie.derechos{margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr.fila{display:grid;padding-block:10px}.stack tr.fila td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack tr.fila td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:12px}.stack tr.fila td:empty{display:none}dl{grid-template-columns:1fr}.det td{display:block}}
+.faltan{display:inline-block;white-space:nowrap;margin-top:6px;font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--c);color:var(--ink);font-weight:600;background:var(--panel)}
+.otra{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:12px}
+.otra label{font-weight:600;font-size:14px}
+.otra input{font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 220px;max-width:340px;min-height:44px}
+.otra .sub{flex-basis:100%;font-size:12.5px}
+.casilla.propia{padding-inline-end:4px}
+.quitar{border:0;background:none;color:inherit;font-size:13px;width:28px;height:28px;border-radius:99px;margin-inline-start:2px}
+.quitar:hover{background:color-mix(in srgb,var(--tinta) 25%,transparent)}
+.filtros{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:14px;font-size:14px}
+.filtros label{display:flex;gap:8px;align-items:center;font-weight:600}
+select{font:inherit;font-size:15px;font-weight:400;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+a.volver{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:600px){.envoltura{padding-inline:12px}.banda{padding:12px}.banda h2{flex-basis:100%;order:2}.banda .estado{order:3}.banda .faltan{order:4;margin-top:0}.banda .volver{flex:1 1 40%;font-size:14px;padding:8px 10px}
+  .tarjeta{border-radius:14px;padding:12px}.casillas{gap:5px}.casilla{font-size:13px;padding:6px 10px}
+  .otra input{max-width:none}.filtros label{flex:1 1 100%;justify-content:space-between}.filtros select{flex:1;max-width:60%}
+  .cifras{gap:18px}.fila-rank{grid-template-columns:minmax(80px,130px) 1fr 50px}input[type=search]{width:100%}}
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <h1>Vacantes en concursos de méritos</h1>
+  <div class="sello" id="sello"></div>
+  <div class="sub" id="intro">Cargando las vacantes…</div>
+  <div class="procesos" id="procesos"></div>
+  <div id="contenido"></div>
+  <datalist id="carreras"></datalist>
+  <div class="pie" id="pie"></div>
+  <div class="pie derechos">© 2026 Sara María Bernal Jiménez. Todos los derechos reservados.</div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+{
+const DEPTOS = [["SAI","San Andrés y Providencia",["san andres","providencia"]],["GUA","La Guajira",["guajira"]],["ATL","Atlántico",["atlantico"]],["MAG","Magdalena",["magdalena"]],["CES","Cesar",["cesar"]],["COR","Córdoba",["cordoba"]],["SUC","Sucre",["sucre"]],["BOL","Bolívar",["bolivar"]],["NSA","Norte de Santander",["norte de santander"]],["CHO","Chocó",["choco"]],["ANT","Antioquia",["antioquia"]],["SAN","Santander",["santander"]],["BOY","Boyacá",["boyaca"]],["ARA","Arauca",["arauca"]],["RIS","Risaralda",["risaralda"]],["CAL","Caldas",["caldas"]],["BOG","Bogotá D.C.",["bogota"]],["CUN","Cundinamarca",["cundinamarca"]],["CAS","Casanare",["casanare"]],["VIC","Vichada",["vichada"]],["VAL","Valle del Cauca",["valle"]],["QUI","Quindío",["quindio"]],["TOL","Tolima",["tolima"]],["MET","Meta",["meta"]],["GUN","Guainía",["guainia"]],["CAU","Cauca",["cauca"]],["HUI","Huila",["huila"]],["CAQ","Caquetá",["caqueta"]],["GUV","Guaviare",["guaviare"]],["VAU","Vaupés",["vaupes"]],["NAR","Nariño",["narino"]],["PUT","Putumayo",["putumayo"]],["AMA","Amazonas",["amazonas"]]];
+const PASOS = [18, 36, 56, 78, 100];
+const SALARIOS = [0, 2000000, 3000000, 4000000, 5000000, 6000000, 8000000];
+// Estado de lo que se ve. Todo lo que la persona elige queda también en el enlace (#…) para poder compartirlo.
+const E = {procesos: [], actual: null, filas: {}, funciones: {}, marcadas: {}, extra: {}, nivel: "", salario: 0, dep: null, mun: null, munis: null, buscar: "", abiertas: new Set(), mostrar: 150, mapa: null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sinTildes = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const num = n => (n === null || n === undefined || n === "") ? "—" : Number(n).toLocaleString("es-CO");
+const millones = n => "$" + (n / 1e6).toLocaleString("es-CO", {maximumFractionDigits: 1}) + " millones";
+const pct = x => x === null || x === undefined ? "—" : x >= 1 ? "≥ 100 %" : (x * 100).toLocaleString("es-CO", {maximumFractionDigits: 1}) + " %";
+const claseProb = x => x === null || x === undefined ? "" : x >= .2 ? "alta" : x >= .05 ? "media" : "";
+const fecha = s => { if(!s) return ""; const [a, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(a, m - 1, d).toLocaleDateString("es-CO", {day: "numeric", month: "short", year: "numeric"}); };
+function deptoDe(t){ const n = sinTildes(t); let mejor = null, largo = 0; for(const d of DEPTOS) for(const p of d[2]) if(n.includes(p) && p.length > largo){ mejor = d; largo = p.length; } return mejor; }
+function deptoDeLugar(parte){ const m = String(parte || "").trim().match(/^(.*) \(([^()]*)\)$/); return deptoDe(m ? (m[2] === "municipio sin definir" ? m[1] : m[2]) : parte); }
+// Sin caché: GitHub Pages deja que el navegador guarde los archivos 10 minutos y se verían datos viejos.
+// procesos.json se pide siempre fresco; los demás llevan la fecha de actualización para no repetir descargas.
+let VERSION_DATOS = "";
+async function leer(nombre){
+  const r = await fetch(nombre + "?v=" + encodeURIComponent(VERSION_DATOS || Date.now()), {cache: "no-store"});
+  if(!r.ok) throw new Error(nombre); return r.json();
+}
+// vacantes_<id>.json trae los textos repetidos una sola vez ({t, k, f}); aquí se vuelven a poner en cada fila.
+function expandir(d){
+  if(Array.isArray(d)) return d;
+  return d.f.map(f => { for(const k of d.k) f[k] = d.t[f[k]] ?? ""; return f; });
+}
+function expandirFunciones(d){
+  if(!d || !d.o) return d || {};
+  const r = {}; for(const [k, i] of Object.entries(d.o)) r[k] = d.t[i]; return r;
+}
+
+// Constancia de la última búsqueda en SIMO: cuándo se hizo y qué revisó.
+function cuando(iso){
+  const t = new Date(iso.length === 16 ? iso + ":00" : iso);
+  return t.toLocaleDateString("es-CO", {day: "numeric", month: "long", year: "numeric"}) + ", " + t.toLocaleTimeString("es-CO", {hour: "numeric", minute: "2-digit"});
+}
+function pintarSello(datos, aviso){
+  const b = datos.busqueda;
+  if(!b || !b.fin){ $("sello").textContent = ""; return; }
+  const n = (b.procesos || []).length, opec = (b.procesos || []).reduce((a, x) => a + (x.opec || 0), 0);
+  const dias = Math.floor((Date.now() - new Date(b.fin + ":00")) / 864e5), viejo = dias >= 2;
+  $("sello").className = "sello" + (viejo ? " viejo" : "");
+  $("sello").innerHTML = `${viejo ? "⚠️" : "🔎"} <span>Última búsqueda en SIMO: <b>${esc(cuando(b.fin))}</b></span>` +
+    (viejo ? `<span>· hace ${dias} días: puede haber cambios que aquí todavía no se ven</span>`
+           : n ? `<span>· ${n} concurso${n === 1 ? "" : "s"}, ${num(opec)} OPEC revisadas</span>` : "") +
+    `<button class="enlace" data-actualizar title="Trae lo más nuevo y, si no hay, le pide al computador que busque otra vez en SIMO">↻ Actualizar</button>` +
+    (aviso ? `<span class="aviso-sello" role="status">${esc(aviso)}</span>` : "");
+  $("sello").title = `Empezó ${cuando(b.inicio)} y terminó ${cuando(b.fin)}. El computador busca de nuevo dos veces al día, en la mañana y en la tarde.`;
+}
+
+const COLS = [["prob", "Prob.", "num"], ["vacantes", "Vac.", "num"], ["inscritos", "Inscr.", "num"], ["cargo", "Cargo", ""], ["entidad", "Entidad", ""], ["municipio", "Municipio", ""], ["salario", "Salario", "num"], ["opec", "OPEC", "num"]];
+const ORDENES = [["prob-", "Mayor probabilidad"], ["vacantes-", "Más vacantes"], ["inscritos+", "Menos inscritos"], ["inscritos-", "Más inscritos"], ["salario-", "Mayor salario"], ["salario+", "Menor salario"],
+  ["municipio+", "Municipio A–Z"], ["entidad+", "Entidad A–Z"], ["cargo+", "Cargo A–Z"], ["opec+", "Número de OPEC"]];
+// «Vianí (Cundinamarca); Pacho (Cundinamarca); … y 7 más»: la lista completa se ve al abrir la fila.
+function lugaresCortos(m){
+  const partes = String(m || "").split(";").map(x => x.trim()).filter(Boolean);
+  return partes.length > 3 ? `${esc(partes.slice(0, 3).join("; "))} <span class="sub" title="${esc(partes.slice(3).join("; "))}">y ${partes.length - 3} más</span>` : esc(partes.join("; "));
+}
+// Gráfica pequeña de los inscritos de una plaza día a día.
+function chispa(h, dias){
+  const ds = dias.slice(-h.length), pts = h.map((v, i) => [i, v]).filter(x => x[1] !== null && x[1] !== undefined);
+  const max = Math.max(...pts.map(x => x[1]), 1), n = Math.max(h.length - 1, 1), X = i => 6 + i / n * 248, Y = v => 38 - v / max * 30;
+  const a = pts[0], z = pts[pts.length - 1], dif = z[1] - a[1];
+  return `<svg class="chispa" viewBox="0 0 260 44" role="img" aria-label="Inscritos día a día"><polyline points="${pts.map(x => X(x[0]).toFixed(1) + "," + Y(x[1]).toFixed(1)).join(" ")}"></polyline><circle cx="${X(z[0]).toFixed(1)}" cy="${Y(z[1]).toFixed(1)}" r="3.2"></circle></svg>
+    <span class="sub">De ${num(a[1])} a ${num(z[1])} inscritos${ds[a[0]] && ds[z[0]] ? ` entre el ${fecha(ds[a[0]])} y el ${fecha(ds[z[0]])}` : ""} (${dif > 0 ? "+" : dif < 0 ? "−" : ""}${num(Math.abs(dif))}).</span>`;
+}
+// ---- Plazas que nombran la carrera pero exigen otra. En SIMO el requisito viene como
+// «NBC: GEOGRAFIA, HISTORIA Disciplina Académica: GEOGRAFIA»: el grupo (NBC) nombra Historia, pero la plaza es para Geografía.
+function terminosActivos(p){
+  const m = marcadas(p), t = [];
+  p.carreras.forEach((ca, i) => { if(!m.has(i) || ca.discapacidad) return;
+    const n = sinTildes(ca.nombre).replace(/\s+-\s+.*$|\s*\(.*$/, "").trim(); if(n && !/^ing\.|normalista|tecnologia/.test(n)) t.push(n); });
+  for(const x of extras(p)){ const w = sinTildes(x).trim(); if(w) t.push(w); }
+  return [...new Set(t)];
+}
+const RE_NBC = /nbc:\s*(.*?)\s*disciplina academica:\s*(.*?)\s*(?=,\s*o\s*,|\.(?:\s|$)|\s+nbc:|$)/g;
+function pideOtra(f, terminos){
+  const t = sinTildes(f.estudio); if(!terminos.length || !t.includes("disciplina academica")) return "";
+  const presentes = terminos.filter(w => t.includes(w)); if(!presentes.length) return "";
+  const pares = []; const resto = t.replace(RE_NBC, (todo, n, d) => { pares.push([n, d]); return " disciplina: " + d + " "; });
+  if(presentes.some(w => resto.includes(w))) return "";
+  const discs = [...new Set(pares.filter(([n]) => presentes.some(w => n.includes(w))).map(x => x[1].replace(/\s*,\s*[oy]?\s*$/, "").trim()).filter(Boolean))];
+  return discs.length ? discs.slice(0, 4).join(", ") + (discs.length > 4 ? "…" : "") : "";
+}
+// Cuadrícula carrera × departamento: vacantes de cada carrera marcada en cada departamento.
+function cuadricula(p, filas){
+  if(E.dep || E.ver) return "";
+  const m = marcadas(p), filasG = [];
+  p.carreras.forEach((ca, i) => { if(m.has(i) && !ca.discapacidad) filasG.push({k: i, n: ca.nombre, es: f => f.c.includes(i)}); });
+  extras(p).map(claveExtra).filter(Boolean).forEach(w => filasG.push({k: -1, n: w.toUpperCase(), es: f => estudioDe(f).includes(w)}));
+  const tot = {};
+  for(const g of filasG){ g.d = {}; g.t = 0;
+    for(const f of filas){ if(!g.es(f)) continue;
+      const abs = [...new Set(String(f.municipio || "").split(";").map(x => (deptoDeLugar(x) || [])[0]).filter(Boolean))];
+      for(const ab of abs){ const v = (+f.vacantes || 0) / abs.length; g.d[ab] = (g.d[ab] || 0) + v; tot[ab] = (tot[ab] || 0) + v; g.t += v; } } }
+  const vivas = filasG.filter(g => g.t > 0), cols = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+  if(vivas.length < 2 || cols.length < 2) return "";
+  const max = Math.max(...vivas.flatMap(g => cols.map(ab => g.d[ab] || 0)), 1), nom = ab => (DEPTOS.find(d => d[0] === ab) || [ab, ab])[1];
+  return `<div class="graf ancha"><h3>¿Dónde hay vacantes para cada carrera?</h3>
+    <span class="sub">Vacantes por carrera en los ${cols.length} departamentos con más oferta. Entre más oscuro, más vacantes. Toca un cuadro para ver esas plazas.</span>
+    <div class="scroll"><table class="cuad"><thead><tr><th></th>${cols.map(ab => `<th title="${esc(nom(ab))}"><span>${esc(nom(ab))}</span></th>`).join("")}</tr></thead>
+    <tbody>${vivas.map(g => `<tr><th>${esc(g.n)}</th>${cols.map(ab => { const v = Math.round(g.d[ab] || 0);
+      return v ? `<td><button data-g-celda="${g.k}|${ab}" style="background:color-mix(in srgb, var(--primary) ${(14 + 76 * v / max).toFixed(0)}%, transparent)" title="${esc(g.n)} en ${esc(nom(ab))}: ${num(v)} vacantes">${num(v)}</button></td>` : `<td class="cero">·</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+}
+// ---- Bloque «En gráficas»: se calcula sobre las plazas que están en la tabla en ese momento.
+const TRAMOS = [[0, 2e6, "Menos de $2 millones"], [2e6, 3e6, "$2 a $3 millones"], [3e6, 4e6, "$3 a $4 millones"], [4e6, 5e6, "$4 a $5 millones"], [5e6, 6e6, "$5 a $6 millones"], [6e6, 8e6, "$6 a $8 millones"], [8e6, Infinity, "$8 millones o más"]];
+function barras(datos, attr, activo){
+  const max = Math.max(...datos.map(d => d.v), 1);
+  return datos.map(d => `<button class="barra-fila ${activo !== undefined && String(activo) === String(d.k) ? "on" : ""}" ${attr}="${esc(d.k)}" title="${esc(d.t || d.n)}: ${esc(d.e || num(d.v))}"><span class="n">${esc(d.n)}</span><span><span class="b" style="width:${Math.max(1, d.v / max * 100).toFixed(1)}%"></span></span><span class="v">${esc(d.e || num(d.v))}</span></button>`).join("");
+}
+const CORTOS = ["Menos de 2", "2 a 3", "3 a 4", "4 a 5", "5 a 6", "6 a 8", "8 o más"];
+// El color de cada nivel sale de la lista completa del concurso, para que no cambie al filtrar.
+function colorNivel(p, n){
+  const todos = p._niveles || (p._niveles = [...new Set((E.filas[p.id] || []).map(f => nivelDe(f) || "Sin nivel"))].sort((a, b) => a.localeCompare(b, "es")));
+  const i = todos.indexOf(n); return i < 0 || i > 4 ? "var(--muted)" : `var(--s${i + 1})`;
+}
+function dona(partes, total){
+  const R = 42, C = 2 * Math.PI * R; let ini = 0;
+  const arcos = partes.map(d => { const largo = d.v / total * C, hueco = partes.length > 1 ? 2 : 0;
+    const a = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${d.color}" stroke-width="17" stroke-dasharray="${Math.max(largo - hueco, .5).toFixed(2)} ${(C - Math.max(largo - hueco, .5)).toFixed(2)}" stroke-dashoffset="${(-ini).toFixed(2)}"><title>${esc(d.n)}: ${num(d.v)} vacantes (${pctDe(d.v, total)})</title></circle>`;
+    ini += largo; return a; }).join("");
+  return `<svg class="dona" viewBox="0 0 120 120" role="img" aria-label="${esc(partes.map(d => `${d.n}: ${d.v} vacantes`).join("; "))}"><g transform="rotate(-90 60 60)">${arcos}</g>
+    <text x="60" y="58" text-anchor="middle" class="dona-n">${num(total)}</text><text x="60" y="74" text-anchor="middle" class="dona-t">vacantes</text></svg>`;
+}
+const pctDe = (v, t) => (v / t * 100).toLocaleString("es-CO", {maximumFractionDigits: v / t < .1 ? 1 : 0}) + " %";
+function graficas(p, filas, prob){
+  if(filas.length < 2) return "";
+  const vac = f => +f.vacantes || 0, suma = (o, k, v) => o[k] = (o[k] || 0) + v;
+  const total = filas.reduce((t, f) => t + vac(f), 0); if(!total) return "";
+  const lista = o => Object.entries(o).map(([k, v]) => ({k, n: k, v})).sort((a, b) => b.v - a.v);
+  const niv = {}, ent = {};
+  for(const f of filas){ suma(niv, nivelDe(f) || "Sin nivel", vac(f)); suma(ent, f.entidad || "Sin entidad", vac(f)); }
+  const niveles = lista(niv).map(d => ({...d, color: colorNivel(p, d.k)})), entidades = lista(ent);
+  const conSal = filas.filter(f => salarioDe(f) > 0);
+  const tramos = TRAMOS.map(([a, b], i) => ({k: a, n: CORTOS[i], v: conSal.filter(f => salarioDe(f) >= a && salarioDe(f) < b).reduce((t, f) => t + vac(f), 0)}));
+  const comun = tramos.reduce((m, d) => d.v > m.v ? d : m, tramos[0]);
+  const hoyIns = filas.reduce((t, f) => t + (+f.inscritos || 0), 0), hayIns = !p.sin_inscritos && hoyIns > 0;
+  const g = {alta: 0, media: 0, baja: 0};
+  if(hayIns) for(const f of filas){ const x = prob(f); if(x !== null && x !== undefined) g[x >= .2 ? "alta" : x >= .05 ? "media" : "baja"]++; }
+  // ---- Cifras grandes
+  const cifras = [];
+  if(conSal.length) cifras.push([`$${comun.n} millones`, "es el salario más común", `${num(comun.v)} de las vacantes con salario publicado están en ese rango`]);
+  cifras.push([num(entidades[0].v), "vacantes ofrece la entidad que más tiene", `${entidades[0].n} (${pctDe(entidades[0].v, total)} del total)`]);
+  if(niveles.length > 1) cifras.push([pctDe(niveles[0].v, total), `son de nivel ${niveles[0].n.toLowerCase()}`, `${num(niveles[0].v)} de ${num(total)} vacantes`]);
+  if(hayIns) cifras.push([num(g.alta), g.alta === 1 ? "plaza con probabilidad alta" : "plazas con probabilidad alta", "20 % o más: pocas personas inscritas para las vacantes que hay"]);
+  // ---- Tarjetas
+  const tarjetas = [];
+  tarjetas.push(`<div class="graf"><h3>¿De qué nivel son las vacantes?</h3><div class="dona-caja">${dona(niveles, total)}
+    <div class="leyenda">${niveles.map(d => `<button class="ley ${E.nivel === d.k ? "on" : ""}" data-g-nivel="${esc(d.k)}" title="Ver solo este nivel"><i style="background:${d.color}"></i><span>${esc(d.n)}</span><b>${pctDe(d.v, total)}</b><span class="sub">${num(d.v)}</span></button>`).join("")}</div></div>
+    <span class="sub">Toca un nivel para ver solo esas plazas.</span></div>`);
+  if(conSal.length){ const max = Math.max(...tramos.map(d => d.v), 1), usados = tramos.filter((d, i) => d.v || (tramos.slice(0, i).some(x => x.v) && tramos.slice(i).some(x => x.v)));
+    tarjetas.push(`<div class="graf"><h3>¿Cuánto pagan?</h3><div class="cols">${usados.map(d => `<button class="col ${d === comun ? "top" : ""} ${E.salario && E.salario === d.k ? "on" : ""}" data-g-salario="${d.k}" title="$${d.n} millones: ${num(d.v)} vacantes">
+      <span class="v">${num(d.v)}</span><span class="b" style="height:${Math.max(d.v / max * 100, d.v ? 3 : 0).toFixed(1)}%"></span><span class="n">${d.n}</span></button>`).join("")}</div>
+    <span class="sub">Vacantes por salario, en millones de pesos. La columna oscura es el rango más común; toca una para ver las plazas desde ese salario.</span></div>`); }
+  tarjetas.push(`<div class="graf"><h3>¿Quién ofrece más vacantes?</h3><div class="largas">${barras(entidades.slice(0, 6), "data-g-buscar")}</div><span class="sub">Toca una entidad para buscarla en la tabla.</span></div>`);
+  if(hayIns){
+    const nombres = {alta: "Alta (20 % o más)", media: "Media (5 % a 20 %)", baja: "Baja (menos de 5 %)"};
+    const mejores = filas.filter(f => prob(f) !== null && prob(f) !== undefined).sort((a, b) => prob(b) - prob(a) || vac(b) - vac(a)).slice(0, 5)
+      .map(f => ({k: f.opec, n: `${f.cargo} · ${String(f.municipio || "").split(";")[0].trim()}`, t: `OPEC ${f.opec}: ${num(f.vacantes)} vacantes y ${num(f.inscritos)} inscritos`, v: Math.min(1, prob(f)), e: pct(prob(f))}));
+    tarjetas.push(`<div class="graf"><h3>¿Dónde hay menos competencia?</h3>
+      <div class="tramos" role="img" aria-label="${Object.keys(g).map(k => `${nombres[k]}: ${g[k]} plazas`).join("; ")}">${Object.keys(g).filter(k => g[k]).map(k => `<span class="t-${k}" style="flex:${g[k]}" title="${nombres[k]}: ${num(g[k])} plazas"></span>`).join("")}</div>
+      <div class="leyenda">${Object.keys(g).filter(k => g[k]).map(k => `<span><i class="t-${k}"></i>${nombres[k]}: <b>${num(g[k])}</b> plazas</span>`).join("")}</div>
+      <h3 class="otro">Las ${mejores.length} con más probabilidad</h3><div class="largas">${barras(mejores, "data-g-buscar")}</div></div>`);
+    const dias = p.dias || [];
+    if(dias.length > 1){ const serie = dias.map((d, i) => filas.reduce((t, f) => t + ((f.h && f.h[f.h.length - dias.length + i]) || 0), 0));
+      tarjetas.push(`<div class="graf"><h3>¿Cómo se van llenando?</h3>${chispa(serie, dias)}</div>`); }
+  }
+  return `<details class="graficas" ${E.graf ?? innerWidth >= 700 ? "open" : ""}><summary>📊 En gráficas <span class="sub">· las ${num(filas.length)} plazas de la tabla</span></summary>
+    <div class="cifras">${cifras.slice(0, 4).map(([n, t, d]) => `<div class="cifra" title="${esc(d)}"><b>${esc(n)}</b><span>${esc(t)}</span><span class="sub">${esc(d)}</span></div>`).join("")}</div>
+    ${cuadricula(p, filas)}<div class="graf-rejilla">${tarjetas.join("")}</div>
+    ${hayIns ? "" : `<p class="sub">Las gráficas de competencia e inscritos aparecerán aquí cuando SIMO publique personas inscritas en estas plazas.</p>`}</details>`;
+}
+document.addEventListener("toggle", e => { if(e.target.matches && e.target.matches(".graficas")) E.graf = e.target.open; }, true);
+// ---- Plazas guardadas (★): quedan en este celular o computador, sin cuenta ni registro ----
+const FAV = "vacantes-simo-favoritas";
+function favs(){ try { return JSON.parse(localStorage.getItem(FAV)) || {}; } catch(err){ return {}; } }
+const favsDe = id => new Set(favs()[id] || []);
+function alternarFav(id, k){
+  const f = favs(), g = new Set(f[id] || []);
+  g.has(k) ? g.delete(k) : g.add(k);
+  if(g.size) f[id] = [...g]; else delete f[id];
+  try { localStorage.setItem(FAV, JSON.stringify(f)); } catch(err){}
+  return g;
+}
+// ---- Novedades frente a la búsqueda anterior (las calcula el programa: nv = OPEC nueva, di/dv = cambio) ----
+function novedadesTexto(n){
+  if(!n) return "";
+  const partes = [];
+  if(n.nuevas) partes.push(`${num(n.nuevas)} OPEC nueva${n.nuevas === 1 ? "" : "s"}`);
+  if(n.suben) partes.push(`${num(n.suben)} con más inscritos`);
+  if(n.bajan) partes.push(`${num(n.bajan)} con menos inscritos`);
+  if(n.inscritos) partes.push(`${n.inscritos > 0 ? "+" : "−"}${num(Math.abs(n.inscritos))} inscritos en total`);
+  if(n.retiradas) partes.push(`${num(n.retiradas)} OPEC retirada${n.retiradas === 1 ? "" : "s"}`);
+  return partes.join(" · ");
+}
+const cambio = f => f.nv || f.di || f.dv;
+// ---- Llevarse las plazas que se están viendo: Excel, PDF (imprimir) o correo. Todo se arma en el aparato de quien
+// usa la página; nada se envía a ningún servidor. ----
+const tituloLista = p => (E.ver ? (E.verMias ? "Mis plazas" : "Plazas compartidas") : "Plazas") + " - " + corto(p.nombre);
+const enlaceOpec = (p, k) => location.origin + location.pathname + "#" + new URLSearchParams({p: p.id, q: k, a: k});
+const CRC = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u){ let c = 0xFFFFFFFF; for(let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// Un .zip sin comprimir (un .xlsx es un zip con unos XML adentro).
+function zip(archivos){
+  const cod = new TextEncoder(), partes = [], central = []; let pos = 0;
+  for(const [nombre, texto] of archivos){
+    const n = cod.encode(nombre), d = cod.encode(texto), crc = crc32(d);
+    const cab = new DataView(new ArrayBuffer(30));
+    cab.setUint32(0, 0x04034b50, true); cab.setUint16(4, 20, true); cab.setUint16(6, 0x0800, true); cab.setUint16(8, 0, true);
+    cab.setUint16(10, 0, true); cab.setUint16(12, 0x21, true); cab.setUint32(14, crc, true); cab.setUint32(18, d.length, true);
+    cab.setUint32(22, d.length, true); cab.setUint16(26, n.length, true); cab.setUint16(28, 0, true);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true); cen.setUint16(12, 0, true); cen.setUint16(14, 0x21, true); cen.setUint32(16, crc, true);
+    cen.setUint32(20, d.length, true); cen.setUint32(24, d.length, true); cen.setUint16(28, n.length, true); cen.setUint32(42, pos, true);
+    partes.push(cab.buffer, n, d); central.push(cen.buffer, n); pos += 30 + n.length + d.length;
+  }
+  const tam = central.reduce((a, x) => a + x.byteLength, 0), fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, archivos.length, true); fin.setUint16(10, archivos.length, true);
+  fin.setUint32(12, tam, true); fin.setUint32(16, pos, true);
+  return new Blob([...partes, ...central, fin.buffer], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function libroExcel(p, filas){
+  const x = t => String(t ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const txt = (t, s) => `<c t="inlineStr"${s ? ` s="${s}"` : ""}><is><t xml:space="preserve">${x(t)}</t></is></c>`;
+  const n = (v, s) => v === null || v === undefined || v === "" || isNaN(+v) ? "<c/>" : `<c${s ? ` s="${s}"` : ""}><v>${+v}</v></c>`;
+  const cols = [["Probabilidad", 13], ["Vacantes", 10], ["Inscritos", 10], ["Cargo", 34], ["Grado", 8], ["Nivel", 18], ["Entidad", 44], ["Municipio", 44],
+    ["Salario", 13], ["Año del salario", 10], ["OPEC", 10], ["Modalidad", 16], ["Estudio", 70], ["Experiencia", 50], ["Ver en la página", 60]];
+  const filasXml = filas.map(f => `<row>${n(p.sin_inscritos || f.probabilidad === null || f.probabilidad === undefined ? "" : Math.min(1, f.probabilidad), 2)}${n(f.vacantes)}${n(f.inscritos)}${txt(f.cargo)}${txt(f.grado && String(f.grado) !== "0" ? f.grado : "")}${txt(nivelDe(f))}${txt(f.entidad)}${txt(f.municipio)}${n(Math.round(+f.salario) || "", 3)}${n(f.salario ? f.vigencia : "")}${n(f.opec)}${txt(f.modalidad)}${txt(String(f.estudio || "").replace(/ \|\| /g, "\n"))}${txt(f.experiencia)}${txt(enlaceOpec(p, f.opec))}</row>`).join("");
+  const b = E.datos && E.datos.busqueda;
+  const hoja = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[1]}" customWidth="1"/>`).join("")}</cols><sheetData><row>${txt(tituloLista(p), 1)}</row><row>${txt(`Datos de SIMO (CNSC)${b && b.fin ? ", búsqueda del " + cuando(b.fin).replace(/\.$/, "") : ""}. Probabilidad = vacantes ÷ (inscritos + 1); 100 % quiere decir 100 % o más. Página: ${location.origin + location.pathname}`)}</row><row>${cols.map(c => txt(c[0], 1)).join("")}</row>${filasXml}</sheetData></worksheet>`;
+  const M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", P = "http://schemas.openxmlformats.org/package/2006";
+  const X = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
+  return zip([
+    ["[Content_Types].xml", `${X}<Types xmlns="${P}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels", `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="Plazas" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${X}<Relationships xmlns="${P}/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", `${X}<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml", hoja]]);
+}
+function bajar(blob, nombre){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function descargarExcel(p){
+  const filas = E.visibles || []; if(!filas.length) return;
+  bajar(libroExcel(p, filas), sinTildes(tituloLista(p)).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".xlsx");
+}
+// PDF: la ventana de imprimir del navegador deja «Guardar como PDF». Se imprimen todas las plazas de la lista, no solo las 150 primeras.
+function imprimir(){
+  const antes = E.mostrar; E.mostrar = Infinity; pintarTabla();
+  const volver = () => { removeEventListener("afterprint", volver); E.mostrar = antes; pintarTabla(); };
+  addEventListener("afterprint", volver);
+  print();
+}
+function textoCorreo(p){
+  const filas = E.visibles || [], b = E.datos && E.datos.busqueda;
+  const lugares = f => { const m = String(f.municipio || "").split(";").map(x => x.trim()).filter(Boolean); return m.length > 3 ? `${m.slice(0, 3).join("; ")} y ${m.length - 3} municipios más` : m.join("; "); };
+  const linea = (f, i) => `${i + 1}. ${f.cargo}${f.grado && String(f.grado) !== "0" ? " grado " + f.grado : ""} - ${f.entidad} - ${lugares(f)} - OPEC ${f.opec}: ${num(f.vacantes)} vacantes, ${num(f.inscritos)} inscritos${p.sin_inscritos || f.probabilidad === null || f.probabilidad === undefined ? "" : ", probabilidad " + pct(f.probabilidad)}${f.salario ? ", salario $" + num(Math.round(+f.salario) || f.salario) + (f.vigencia ? " (de " + f.vigencia + ")" : "") : ""}`;
+  const cabeza = `${tituloLista(p)} (${estadoTexto(p)})\n\n`, cola = `\nVer estas plazas con todos sus datos: ${location.origin + location.pathname + enlace()}\n\nDatos de SIMO (CNSC)${b && b.fin ? ", búsqueda del " + cuando(b.fin).replace(/\.$/, "") : ""}.`;
+  // Los programas de correo cortan los enlaces mailto muy largos: van las que quepan y el enlace trae el resto.
+  let cuerpo = "", puestas = 0;
+  for(const [i, f] of filas.entries()){ const l = linea(f, i) + "\n"; if(encodeURIComponent(cabeza + cuerpo + l + cola).length > 4000) break; cuerpo += l; puestas++; }
+  if(puestas < filas.length) cuerpo += `… y ${num(filas.length - puestas)} más, que se ven con el enlace.\n`;
+  return {asunto: tituloLista(p), cuerpo: cabeza + cuerpo + cola};
+}
+function enviarCorreo(p){
+  const {asunto, cuerpo} = textoCorreo(p);
+  location.href = "mailto:?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo);
+}
+
+// ---- Recordatorio del cierre de inscripciones: archivo .ics que abre cualquier calendario ----
+function calendario(p){
+  const d = p.cierre.slice(0, 10).replace(/-/g, ""), [a, m, dia] = p.cierre.slice(0, 10).split("-").map(Number);
+  const sig = new Date(a, m - 1, dia + 1), fin = `${sig.getFullYear()}${String(sig.getMonth() + 1).padStart(2, "0")}${String(sig.getDate()).padStart(2, "0")}`;
+  const txt = t => String(t).replace(/([,;\\])/g, "\\$1");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Vacantes SIMO//ES", "BEGIN:VEVENT", `UID:cierre-${p.id}@vacantes-simo`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${fin}`,
+    `SUMMARY:${txt("Último día de inscripciones: " + corto(p.nombre))}`,
+    `DESCRIPTION:${txt("Hoy cierran las inscripciones en SIMO (CNSC). La CNSC puede mover la fecha: revisa " + location.origin + location.pathname)}`,
+    "BEGIN:VALARM", "TRIGGER:-P3D", "ACTION:DISPLAY", `DESCRIPTION:${txt("En 3 días cierran las inscripciones: " + corto(p.nombre))}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a2 = document.createElement("a");
+  a2.href = URL.createObjectURL(new Blob([ics], {type: "text/calendar"})); a2.download = "cierre-inscripciones.ics";
+  document.body.append(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000);
+}
+
+function diasFaltan(p){
+  if(!p.cierre || p.estado_insc === "aplazada") return null;
+  const [a, m, d] = p.cierre.slice(0, 10).split("-").map(Number), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  return Math.round((new Date(a, m - 1, d) - hoy) / 864e5);
+}
+function faltanTexto(p){
+  const n = diasFaltan(p); if(n === null || n < 0) return "";
+  return n === 0 ? "hoy es el último día" : n === 1 ? "queda 1 día" : `quedan ${n} días`;
+}
+function estadoTexto(p){
+  if(p.estado_insc === "aplazada") return "inscripciones aplazadas por la CNSC, todavía sin fecha";
+  return p.cierre ? (p.abierta ? "inscripciones hasta " + fecha(p.cierre) : "cerró " + fecha(p.cierre)) : "sin fecha de cierre";
+}
+// «PROCESO DE SELECCIÓN DOCENTES Y DIRECTIVOS…» -> «Docentes y directivos…»
+function corto(n){
+  let t = String(n || "").replace(/^PROCESO DE SELECCI[OÓ]N\s+/i, "").trim().toLowerCase();
+  t = t.replace(/(^|[\s(-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Y|De|Del|La|Las|Los|En|E)\b/g, w => w.toLowerCase());
+  return t.replace(/\bCar\b/, "CAR").replace(/^./, c => c.toUpperCase());
+}
+const colorDe = id => "c" + (E.procesos.findIndex(p => p.id === id) % 6);
+function pintarInicio(){
+  E.actual = null; document.body.className = "";
+  if(location.hash) history.replaceState(null, "", location.pathname);
+  const n = E.procesos.length;
+  $("intro").textContent = n === 1 ? "Hay 1 concurso con inscripciones abiertas." : `Hay ${n} concursos con inscripciones abiertas. Escribe tu carrera o elige un concurso.`;
+  $("procesos").innerHTML = "";
+  const f = favs(), mias = E.procesos.filter(p => (f[p.id] || []).length);
+  const r = E.inicioRes;
+  const resHtml = !r ? "" : r.cargando ? `<div class="sub">Buscando en ${n === 1 ? "el concurso" : "los " + n + " concursos"}…</div>`
+    : r.lista.length ? `<div class="resultados">${r.lista.map(x => `<button class="resultado ${colorDe(x.p.id)}" data-proc-buscar="${esc(x.p.id)}">
+        <b>${esc(corto(x.p.nombre))}</b><span>${num(x.opec)} OPEC · ${num(x.vacantes)} vacantes${x.mejor !== null && !x.p.sin_inscritos ? ` · mejor probabilidad ${pct(x.mejor)}` : ""}</span><span class="ir">Ver las plazas →</span></button>`).join("")}</div>`
+    : `<div class="sub">Ninguna OPEC de los concursos abiertos pide «${esc(r.q)}». Prueba con el nombre del título (por ejemplo «derecho» en vez de «abogada») o con una sola palabra.</div>`;
+  $("contenido").innerHTML = `<div class="inicio">${E.avisoInicio ? `<div class="aviso">${esc(E.avisoInicio)}</div>` : ""}
+    <form class="buscar-inicio" data-buscar-inicio><label for="q-inicio">¿Qué estudiaste?</label>
+      <input id="q-inicio" type="text" list="carreras" value="${esc(E.inicioQ || "")}" placeholder="p. ej. contaduría, derecho, psicología" autocomplete="off" enterkeyhint="search"><button class="volver" type="submit">Buscar plazas</button>
+      <span class="sub">Busca tu carrera en los requisitos de estudio de todas las OPEC de ${n === 1 ? "el concurso abierto" : "los " + n + " concursos abiertos"}.</span>${resHtml}</form>
+    ${mias.length ? `<h2 class="menor">★ Mis plazas guardadas</h2><div class="resultados">${mias.map(p => `<button class="resultado ${colorDe(p.id)}" data-proc-mias="${esc(p.id)}">
+        <b>${esc(corto(p.nombre))}</b><span>${f[p.id].length} plaza${f[p.id].length === 1 ? "" : "s"} guardada${f[p.id].length === 1 ? "" : "s"}</span><span class="ir">Verlas →</span></button>`).join("")}</div>` : ""}
+    <h2 class="${mias.length || r ? "menor" : ""}">${n === 1 ? "El concurso abierto" : "O elige un concurso"}</h2><div class="sub">Cada tarjeta es un concurso distinto de la CNSC. Al tocarla ves el mapa y las plazas de ese concurso.</div>
+    <div class="tarjetas">${E.procesos.map((p, i) => `<button class="tconc c${i % 6}" data-proc="${esc(p.id)}">
+      <h3>${esc(corto(p.nombre))}</h3><span class="estado">${esc(estadoTexto(p))}</span>${faltanTexto(p) ? ` <span class="faltan">${esc(faltanTexto(p))}</span>` : ""}
+      <div class="nums"><div><b>${num(p.total_vacantes)}</b><span>vacantes</span></div><div><b>${num(p.total_opec)}</b><span>OPEC</span></div></div>
+      ${p.novedades ? `<span class="cambio">${novedadesTexto(p.novedades) ? "Desde el " + fecha(p.novedades.desde) + ": " + esc(novedadesTexto(p.novedades)) : "Sin cambios desde el " + fecha(p.novedades.desde)}</span>` : ""}
+      <span class="ir">Ver este concurso →</span></button>`).join("")}</div></div>`;
+}
+async function buscarInicio(q){
+  E.inicioQ = q; E.inicioRes = {cargando: true}; pintarInicio();
+  await Promise.all(E.procesos.map(async p => E.filas[p.id] || (E.filas[p.id] = expandir(await leer(`vacantes_${p.id}.json`)))));
+  const w = claveExtra(q);
+  const lista = E.procesos.map(p => {
+    const fs = E.filas[p.id].filter(f => estudioDe(f).includes(w));
+    const pr = fs.map(f => f.probabilidad).filter(x => x !== null && x !== undefined);
+    return {p, opec: fs.length, vacantes: fs.reduce((a, f) => a + (+f.vacantes || 0), 0), mejor: pr.length ? Math.max(...pr) : null};
+  }).filter(x => x.opec).sort((a, b) => b.vacantes - a.vacantes);
+  E.inicioRes = {q, lista};
+  if(!E.actual) pintarInicio();
+}
+function proceso(){ return E.procesos.find(p => p.id === E.actual); }
+
+// ---- Nivel del cargo: lo trae SIMO; en datos viejos se deduce de la denominación ----
+function nivelDe(f){
+  if(f._n !== undefined) return f._n;
+  let n = String(f.nivel || "").trim();
+  if(!n){ const c = sinTildes(f.cargo); n = c.includes("directivo") || /rector|coordinador/.test(c) ? "Directivo Docente" : c.includes("docente") ? "Docente" : c.includes("profesional") ? "Profesional" : c.includes("tecnico") ? "Técnico" : c.includes("asistencial") || c.includes("auxiliar") || c.includes("secretari") || c.includes("conductor") ? "Asistencial" : "Otro"; }
+  n = n.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\bDe\b/g, "de").replace("Tecnico", "Técnico");
+  return (f._n = n);
+}
+function ciudadesDe(p){
+  return p._ciudades || (p._ciudades = [...new Set((E.filas[p.id] || []).flatMap(f => String(f.municipio || "").split(";").map(x => x.trim()).filter(x => x && !/sin definir/i.test(x))))].sort((a, b) => a.localeCompare(b, "es")));
+}
+const salarioDe = f => Math.round(+f.salario) || 0;
+
+function porDefecto(p){ return new Set(p.carreras.map((c, i) => i).filter(i => !p.carreras[i].discapacidad && (E.filas[p.id] || []).some(f => f.c.includes(i)))); }
+function marcadas(p){ return E.marcadas[p.id] || (E.marcadas[p.id] = porDefecto(p)); }
+function extras(p){ return E.extra[p.id] || (E.extra[p.id] = []); }
+const estudioDe = f => f._e ?? (f._e = sinTildes(f.estudio).replace(/[^a-z0-9ñ]+/g, " "));
+const claveExtra = s => sinTildes(s).replace(/[^a-z0-9ñ]+/g, " ").trim();
+// Las OPEC que cuentan: las de las carreras marcadas MÁS las que piden alguna carrera escrita a mano,
+// y de esas, solo las del nivel y el salario elegidos.
+function filasMarcadas(p){
+  const m = marcadas(p), x = extras(p).map(claveExtra).filter(Boolean), ciu = sinTildes(E.ciudad || "").trim();
+  return (E.filas[p.id] || []).filter(f =>
+    (f.c.some(i => m.has(i)) || (x.length && x.some(w => estudioDe(f).includes(w))))
+    && (!E.nivel || nivelDe(f) === E.nivel) && (!E.salario || salarioDe(f) >= E.salario) && (!ciu || sinTildes(f.municipio).includes(ciu)));
+}
+function porDepto(filas){
+  const por = {};
+  for(const f of filas){
+    const abs = [...new Set(String(f.municipio || "").split(";").map(x => (deptoDeLugar(x) || [])[0]).filter(Boolean))];
+    for(const ab of abs){ const y = por[ab] || (por[ab] = {vacantes: 0, plazas: 0}); y.vacantes += (+f.vacantes || 0) / abs.length; y.plazas++; }
+  }
+  for(const y of Object.values(por)) y.vacantes = Math.round(y.vacantes);
+  return por;
+}
+// ---- Municipios: web/municipios_mapa.json trae el contorno de cada uno, por departamento ----
+// SIMO escribe «Manizales (Caldas)», varios separados por «;», o «Caldas (municipio sin definir)» cuando la plaza es
+// para todo el departamento. Clave "s" = sin municipio definido.
+const claveMuni = s => sinTildes(s).replace(/[^a-z0-9]+/g, " ").trim();
+const INDICE = {};
+function indiceMun(ab){
+  if(INDICE[ab]) return INDICE[ab];
+  const m = new Map(), D = E.munis && E.munis.deptos[ab];
+  (D ? D.m : []).forEach((x, i) => { for(const k of [x[1], ...(x[6] || [])]) m.set(k, i); });
+  return (INDICE[ab] = m);
+}
+function lugaresEn(f, ab){
+  const partes = String(f.municipio || "").split(";").map(x => x.trim()).filter(Boolean);
+  const aqui = partes.filter(x => (deptoDeLugar(x) || [])[0] === ab);
+  return {partes, claves: aqui.map(x => / \(municipio sin definir\)$/.test(x) ? "s" : (i => i === undefined ? "?" + x.replace(/ \([^()]*\)$/, "") : String(i))(indiceMun(ab).get(claveMuni(x.replace(/ \([^()]*\)$/, "")))))};
+}
+const NOMBRE_SIMO = {};
+function porMunicipio(filas, ab){
+  const por = {}; let varias = 0, vac = 0, opec = 0;
+  for(const f of filas){
+    const {partes, claves} = lugaresEn(f, ab); if(!claves.length) continue;
+    if(partes.length > 1) varias++;
+    opec++; vac += (+f.vacantes || 0) * claves.length / partes.length;
+    partes.forEach(x => { const k = indiceMun(ab).get(claveMuni(x.replace(/ \([^()]*\)$/, ""))); if(k !== undefined && !/sin definir/.test(x)) NOMBRE_SIMO[ab + k] = x.replace(/ \([^()]*\)$/, ""); });
+    for(const k of new Set(claves)){ const y = por[k] || (por[k] = {vacantes: 0, plazas: 0}); y.vacantes += (+f.vacantes || 0) / partes.length; y.plazas++; }
+  }
+  for(const y of Object.values(por)) y.vacantes = Math.round(y.vacantes);
+  return {por, varias, vac: Math.round(vac), opec};
+}
+function nombreMun(ab, k){
+  if(k === "s") return "Sin municipio definido";
+  if(k[0] === "?") return k.slice(1);
+  return NOMBRE_SIMO[ab + k] || E.munis.deptos[ab].m[+k][0];
+}
+async function cargarMunicipios(){
+  if(E.munis || E._munCargando) return; E._munCargando = true;
+  try { E.munis = await leer("municipios_mapa.json"); } catch(err){ E.munis = {deptos: {}}; }
+  E._munCargando = false; if(E.dep) pintar();
+}
+function cortes(v){ v = v.filter(x => x > 0).sort((a, b) => a - b); if(!v.length) return []; const q = f => v[Math.min(v.length - 1, Math.floor(f * v.length))]; return [...new Set([q(.2), q(.4), q(.6), q(.8)])]; }
+function paso(x, c){ if(!(x > 0)) return -1; let i = 0; while(i < c.length && x > c[i]) i++; return Math.min(i, PASOS.length - 1); }
+const tono = k => k >= 0 ? `color-mix(in srgb,var(--c) ${PASOS[k]}%,var(--panel))` : "var(--gris-b)";
+
+// ---- Enlace para compartir: #p=<id>&c=1.2&o=contaduria&n=Profesional&s=3000000&d=CAL&q=…&a=<opec> ----
+function enlace(extra){
+  const p = proceso(); if(!p) return location.pathname;
+  const h = new URLSearchParams({p: p.id});
+  const m = [...marcadas(p)].sort((a, b) => a - b).join("."), def = [...porDefecto(p)].sort((a, b) => a - b).join(".");
+  if(m !== def) h.set("c", m);
+  if(extras(p).length) h.set("o", extras(p).join("|"));
+  if(E.nivel) h.set("n", E.nivel);
+  if(E.salario) h.set("s", E.salario);
+  if(E.ciudad) h.set("ci", E.ciudad);
+  if(E.dep) h.set("d", E.dep);
+  if(E.dep && E.mun) h.set("m", E.mun);
+  if(E.buscar) h.set("q", E.buscar);
+  if(E.ver) h.set("f", [...E.ver].join("."));
+  if(E.soloNov) h.set("nov", "1");
+  for(const [k, v] of Object.entries(extra || {})) h.set(k, v);
+  return "#" + h.toString();
+}
+function guardarEnlace(){ if(E.actual){ const h = enlace(); if(location.hash !== h) history.replaceState(null, "", h); } }
+function leerEnlace(){
+  const h = location.hash.slice(1);
+  if(/^p\d+$/.test(h)) return {p: h.slice(1)};          // enlaces viejos: #p<id>
+  return Object.fromEntries(new URLSearchParams(h));
+}
+async function compartir(url, titulo){
+  try { if(navigator.share && matchMedia("(pointer: coarse)").matches){ await navigator.share({title: titulo, url}); return "Listo"; } } catch(err){ if(err.name === "AbortError") return ""; }
+  try { await navigator.clipboard.writeText(url); return "Enlace copiado"; }
+  catch(err){ prompt("Copia este enlace:", url); return ""; }
+}
+function avisar(boton, texto){ if(!texto) return; const antes = boton.textContent; boton.textContent = texto; setTimeout(() => boton.textContent = antes, 1800); }
+
+function pintar(){
+  const p = proceso(); if(!p) return;
+  document.body.className = colorDe(p.id);
+  const faltan = faltanTexto(p);
+  $("procesos").innerHTML = `<div class="banda">${E.procesos.length > 1 ? `<button class="volver" data-volver>← Cambiar de concurso</button>` : ""}
+    <h2>${esc(corto(p.nombre))}</h2><span class="estado">${esc(estadoTexto(p))}</span>${faltan ? `<span class="faltan">${esc(faltan)}</span>` : ""}
+    ${p.cierre && p.abierta && p.estado_insc !== "aplazada" ? `<button class="volver" data-calendario title="Guarda en tu calendario el último día de inscripciones, con aviso 3 días antes">📅 Recordarme el cierre</button>` : ""}
+    <button class="volver" data-mias title="Las plazas que marcaste con la estrella">★ Mis plazas${favsDe(p.id).size ? ` (${favsDe(p.id).size})` : ""}</button>
+    <button class="volver" data-compartir>Compartir esta búsqueda</button></div>`;
+  $("intro").textContent = E.procesos.length > 1 ? `Estás viendo 1 de ${E.procesos.length} concursos abiertos. Marca las carreras y el mapa cambia; toca un departamento para ver sus municipios y sus OPEC.` : "Marca las carreras y el mapa cambia; toca un departamento para ver sus municipios y sus OPEC.";
+  const m = marcadas(p), filas = filasMarcadas(p), por = porDepto(filas), c = cortes(Object.values(por).map(x => x.vacantes));
+  const hay = new Set((E.filas[p.id] || []).flatMap(f => f.c));
+  const casillas = p.carreras.map((x, i) => hay.has(i) ? `<label class="casilla ${m.has(i) ? "activa" : ""}"><input type="checkbox" data-casilla="${i}" ${m.has(i) ? "checked" : ""}>${esc(x.nombre)}</label>` : "").join("");
+  const chips = extras(p).map((w, i) => `<span class="casilla activa propia">${esc(w)}<button class="quitar" data-quitar="${i}" aria-label="Quitar ${esc(w)}">✕</button></span>`).join("");
+  const otra = p.completo ? `<form class="otra" data-otra><label for="otra">Busca tu carrera</label>
+      <input id="otra" type="text" list="carreras" placeholder="p. ej. contaduría" aria-label="Escribe tu carrera" autocomplete="off" enterkeyhint="done"><button class="volver" type="submit">Agregar</button>
+      <span class="sub">Se busca en los requisitos de estudio de todas las OPEC del concurso. También puedes marcar carreras de esta lista:</span></form>` : "";
+  const niveles = [...new Set((E.filas[p.id] || []).map(nivelDe))].sort((a, b) => a.localeCompare(b, "es"));
+  const filtros = `<div class="filtros"><label>Nivel del cargo <select data-nivel><option value="">Todos</option>${niveles.map(n => `<option ${E.nivel === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      <label>Ciudad <input type="search" data-ciudad list="ciudades" value="${esc(E.ciudad || "")}" placeholder="Todas (escribe una)" autocomplete="off"></label>
+      <datalist id="ciudades">${ciudadesDe(p).map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist>
+      <label>Salario desde <select data-salario>${SALARIOS.map(s => `<option value="${s}" ${E.salario === s ? "selected" : ""}>${s ? millones(s) : "Cualquiera"}</option>`).join("")}</select></label></div>`;
+  const M = E.mapa || {ancho: 520, alto: 713, deptos: {}, centros: {}}, sel = E.dep;
+  const trazos = [...DEPTOS].sort((a, b) => (a[0] === sel) - (b[0] === sel)).map(([ab, nombre]) => {
+    const x = por[ab], t = tono(x ? paso(x.vacantes, c) : -1);
+    return `<path class="depto ${sel === ab ? "sel" : ""}" d="${M.deptos[ab] || ""}" style="fill:${t}${ab === "SAI" ? `;stroke:${t};stroke-width:6` : ""}" data-depto="${ab}" data-tip="${esc(nombre)}|${x ? num(x.vacantes) + " vacantes · " + x.plazas + " OPEC" : "sin plazas para lo marcado"}"></path>`;
+  }).join("");
+  const rot = sel && M.centros[sel] ? `<text class="rot-sel" x="${M.centros[sel][0]}" y="${M.centros[sel][1]}">${esc(DEPTOS.find(d => d[0] === sel)[1])}</text>` : "";
+  const rangos = c.length ? [0, ...c].map((d, i, a) => i < a.length - 1 ? `${num(d + 1)}–${num(a[i + 1])}` : `más de ${num(d)}`) : [];
+  const ranking = Object.entries(por).sort((a, b) => b[1].vacantes - a[1].vacantes), maxR = ranking.length ? ranking[0][1].vacantes || 1 : 1;
+  const totalVac = filas.reduce((s, f) => s + (+f.vacantes || 0), 0);
+  let mapaHtml = `<svg class="mapa" viewBox="0 0 ${M.ancho} ${M.alto}" role="img" aria-label="Mapa de Colombia con las vacantes por departamento">
+          <rect x="8" y="8" width="58" height="58" rx="6" class="recuadro"></rect><text x="37" y="78" class="rot-sai">San Andrés</text>${trazos}${rot}</svg>`;
+  let leyendaHtml = rangos.map((r, i) => `<span><i style="background:${tono(i)}"></i>${r}</span>`).join("");
+  let rankHtml = `<div class="sub" style="margin-bottom:6px">Los 10 departamentos con más vacantes</div>
+          ${ranking.slice(0, 10).map(([ab, x]) => `<button class="fila-rank ${sel === ab ? "sel" : ""}" data-depto="${ab}"><span class="nom">${esc(DEPTOS.find(d => d[0] === ab)[1])}</span><span class="pista"><i style="width:${Math.max(2, x.vacantes / maxR * 100)}%"></i></span><span class="val">${num(x.vacantes)}</span></button>`).join("") || `<div class="sub">Marca al menos una carrera o escribe la tuya.</div>`}`;
+  let cifrasHtml = `<div class="cifra"><b>${num(totalVac)}</b><span>vacantes</span></div><div class="cifra"><b>${num(filas.length)}</b><span>OPEC</span></div><div class="cifra"><b>${ranking.length}</b><span>departamentos</span></div>`;
+  const D = sel && E.munis && E.munis.deptos[sel];
+  if(sel && !E.munis) cargarMunicipios();
+  if(D){
+    const {por: pm, varias, vac: vacDep, opec: opecDep} = porMunicipio(filas, sel), cm = cortes(Object.entries(pm).filter(([k]) => k !== "s").map(([, x]) => x.vacantes));
+    const nomDep = DEPTOS.find(d => d[0] === sel)[1];
+    const tr = D.m.map((x, i) => [x, i]).sort((a, b) => (String(a[1]) === E.mun) - (String(b[1]) === E.mun)).map(([x, i]) => {
+      const v = pm[String(i)], t = tono(v ? paso(v.vacantes, cm) : -1);
+      return `<path class="muni ${E.mun === String(i) ? "sel" : ""}" d="${x[2]}" style="fill:${t}" data-mun="${i}" data-tip="${esc(nombreMun(sel, String(i)))}|${v ? num(v.vacantes) + " vacantes · " + v.plazas + " OPEC" : "sin plazas para lo marcado"}"></path>`;
+    }).join("");
+    const rm = E.mun && /^\d+$/.test(E.mun) ? D.m[+E.mun] : null;
+    // Mapita de Colombia arriba, para saber dónde queda el departamento (tocarlo vuelve al país).
+    const MP = M;
+    const mapita = `<button class="ubicacion" data-pais title="Volver al mapa de Colombia"><svg viewBox="0 0 ${MP.ancho} ${MP.alto}" aria-hidden="true">${DEPTOS.map(([ab]) => ab === sel ? "" : `<path d="${MP.deptos[ab] || ""}"></path>`).join("")}<path class="aqui" d="${MP.deptos[sel] || ""}"></path></svg></button>`;
+    // Plazas para todo el departamento: rayas sobre todos los municipios, porque pueden quedar en cualquiera.
+    const rayas = pm.s ? `<defs><pattern id="rayas-dep" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="7" style="fill:#e0702a;opacity:.85"></rect></pattern></defs>
+      <path d="${D.m.map(x => x[2]).join("")}" style="fill:url(#rayas-dep);pointer-events:none"></path>
+      ${D.m.map((x, i) => pm[String(i)] ? `<path d="${x[2]}" style="fill:${tono(paso(pm[String(i)].vacantes, cm))};pointer-events:none;${E.mun === String(i) ? "stroke:var(--peach);stroke-width:3" : "stroke:var(--panel);stroke-width:.8"}"></path>` : "").join("")}` : "";
+    mapaHtml = `<div class="cab-mapa"><button class="volver" data-pais>← Ver Colombia</button><h3>${esc(nomDep)}</h3>${mapita}</div>
+      <svg class="mapa" viewBox="0 0 ${D.ancho} ${D.alto}" role="img" aria-label="Mapa de ${esc(nomDep)} con las vacantes por municipio">${tr}${rayas}${rm ? `<text class="rot-sel" x="${rm[3]}" y="${rm[4]}">${esc(nombreMun(sel, E.mun))}</text>` : ""}</svg>`;
+    leyendaHtml = (cm.length ? [0, ...cm].map((d, i, a) => i < a.length - 1 ? `${num(d + 1)}–${num(a[i + 1])}` : `más de ${num(d)}`) : []).map((r, i) => `<span><i style="background:${tono(i)}"></i>${r}</span>`).join("")
+      + (pm.s ? `<span><i class="muestra-rayas"></i>${num(pm.s.vacantes)} vacantes para todo el departamento, en cualquier municipio</span>` : "");
+    const rk = Object.entries(pm).filter(([k]) => k !== "s").sort((a, b) => b[1].vacantes - a[1].vacantes), mx = rk.length ? rk[0][1].vacantes || 1 : 1;
+    const fila = ([k, x]) => `<button class="fila-rank ${E.mun === k ? "sel" : ""} ${k === "s" ? "sin" : ""}" data-mun="${esc(k)}"><span class="nom"><i class="cuadrito ${k === "s" ? "muestra-rayas" : ""}" style="${k === "s" ? "" : "background:" + tono(paso(x.vacantes, cm))}"></i>${esc(nombreMun(sel, k))}</span><span class="pista"><i style="${k === "s" ? "" : "background:" + tono(paso(x.vacantes, cm)) + ";"}width:${Math.max(2, Math.min(100, x.vacantes / mx * 100))}%"></i></span><span class="val">${num(x.vacantes)}</span></button>`;
+    rankHtml = `<div class="sub" style="margin-bottom:6px">Municipios de ${esc(nomDep)} con más vacantes</div>${rk.slice(0, 12).map(fila).join("") || `<div class="sub">Ninguna plaza con municipio para lo marcado.</div>`}${pm.s ? fila(["s", pm.s]) : ""}
+      ${pm.s ? `<div class="nota-mun">«Sin municipio definido»: ${num(pm.s.plazas)} OPEC (${num(pm.s.vacantes)} vacantes) que SIMO publica para todo el departamento, sin decir el municipio: en el mapa van como rayas sobre todos los municipios.</div>` : ""}
+      ${varias ? `<div class="nota-mun">${num(varias)} OPEC se ofrecen en varios municipios a la vez: cuentan en cada uno y sus vacantes se reparten por partes iguales.</div>` : ""}`;
+    cifrasHtml = `<div class="cifra"><b>${num(vacDep)}</b><span>vacantes en ${esc(nomDep)}</span></div><div class="cifra"><b>${num(opecDep)}</b><span>OPEC</span></div><div class="cifra"><b>${rk.length}</b><span>municipios</span></div>`;
+  }
+  const y = scrollY, foco = document.activeElement && document.activeElement.id;
+  $("contenido").innerHTML = `
+    <div class="tarjeta">
+      ${otra}<div class="casillas">${chips}${casillas}<button class="enlace" data-todas>Marcar todas</button><button class="enlace" data-ninguna>Quitar todas</button></div>
+      ${filtros}
+      <div class="cifras">${cifrasHtml}</div>
+      ${p.sin_inscritos ? `<div class="aviso">SIMO todavía no publica cuántas personas se han inscrito en este concurso. Por eso la probabilidad sale «sin datos» y las plazas van ordenadas por número de vacantes.</div>` : ""}
+      <div class="mapa-y-rank">
+        <div>${mapaHtml}
+          <div class="leyenda"><span><i style="background:var(--gris-b)"></i>sin plazas</span>${leyendaHtml}</div></div>
+        <div>${rankHtml}</div>
+      </div>
+    </div>
+    <div class="tarjeta" id="opec"></div>`;
+  if(foco === "otra") $("otra")?.focus();
+  pintarTabla();
+}
+
+function pintarTabla(){
+  const p = proceso(), cont = $("opec"); if(!p || !cont) return;
+  const prob = f => p.sin_inscritos ? null : f.probabilidad;      // sin inscritos publicados no hay probabilidad que mostrar
+  let filas = E.ver ? (E.filas[p.id] || []).filter(f => E.ver.has(String(f.opec))) : filasMarcadas(p);
+  if(E.dep && !E.ver) filas = filas.filter(f => String(f.municipio || "").split(";").some(x => (deptoDeLugar(x) || [])[0] === E.dep));
+  if(E.dep && E.mun && E.munis && !E.ver) filas = filas.filter(f => lugaresEn(f, E.dep).claves.includes(E.mun));
+  const q = sinTildes(E.buscar).trim();
+  if(q) filas = filas.filter(f => sinTildes([f.cargo, f.entidad, f.municipio, f.opec, f.estudio, f.dependencia].join(" ")).includes(q));
+  const terminos = terminosActivos(p), sello = terminos.join("|");
+  const duda = f => f._duT === sello ? f._du : (f._duT = sello, f._du = pideOtra(f, terminos));
+  const dudosas = E.ver ? 0 : filas.filter(duda).length;
+  if(E.sinDudas && !E.ver) filas = filas.filter(f => !duda(f));
+  const dudaHtml = !dudosas ? "" : `<div class="novedades duda"><span><b>⚠ ${num(dudosas)} de estas plazas nombran tu carrera, pero piden otra.</b> El requisito menciona un grupo de carreras (por ejemplo «Geografía, Historia») y luego exige una sola disciplina. ${E.sinDudas ? "Están ocultas." : "Van marcadas con ⚠."}</span>
+      <button class="volver ${E.sinDudas ? "on" : ""}" data-sin-dudas aria-pressed="${!!E.sinDudas}">${E.sinDudas ? "Mostrarlas otra vez" : "Ocultarlas"}</button></div>`;
+  const conCambios = filas.filter(cambio).length;
+  const enVista = {nuevas: 0, suben: 0, bajan: 0, inscritos: 0};
+  for(const f of filas){ if(f.nv) enVista.nuevas++; if(f.di > 0) enVista.suben++; if(f.di < 0) enVista.bajan++; enVista.inscritos += f.di || 0; }
+  if(E.soloNov) filas = filas.filter(cambio);
+  const guardadas = favsDe(p.id);
+  E.orden = E.orden || {k: "prob", d: -1};
+  const valor = {prob: f => prob(f) ?? -1, vacantes: f => +f.vacantes || 0, inscritos: f => f.inscritos ?? -1, cargo: f => sinTildes(f.cargo), entidad: f => sinTildes(f.entidad),
+    municipio: f => sinTildes(f.municipio), salario: salarioDe, opec: f => +f.opec || 0}[E.orden.k];
+  filas.sort((a, b) => { const x = valor(a), y = valor(b); return (typeof x === "string" ? x.localeCompare(y, "es") : x - y) * E.orden.d || (prob(b) ?? -1) - (prob(a) ?? -1) || (+b.vacantes || 0) - (+a.vacantes || 0); });
+  const nombreDep = E.dep ? (E.mun && E.munis && E.munis.deptos[E.dep] ? nombreMun(E.dep, E.mun) + ", " : "") + DEPTOS.find(d => d[0] === E.dep)[1] : "Todo el país";
+  const x = extras(p).map(claveExtra).filter(Boolean);
+  E.visibles = filas;
+  const cuerpo = filas.slice(0, E.mostrar).map(f => {
+    const k = String(f.opec), abierta = E.abiertas.has(k), fun = E.funciones[p.id] ? E.funciones[p.id][k] : null;
+    const carreras = [...f.c.map(i => p.carreras[i].nombre), ...extras(p).filter(w => estudioDe(f).includes(claveExtra(w)))];
+    const det = abierta ? `<tr class="det"><td colspan="9"><dl>
+      <dt>Nivel</dt><dd>${esc(nivelDe(f))}</dd>
+      ${f.modalidad ? `<dt>Modalidad</dt><dd>${esc(f.modalidad)}</dd>` : ""}${f.dependencia ? `<dt>Dependencia</dt><dd>${esc(f.dependencia)}</dd>` : ""}
+      ${f.salario ? `<dt>Salario</dt><dd>$${num(Math.round(+f.salario) || f.salario)}${f.vigencia ? ` (valor de ${esc(f.vigencia)}, según SIMO)` : ""}</dd>` : ""}
+      ${f.estudio ? `<dt>Estudio</dt><dd>${esc(f.estudio).replace(/ \|\| /g, "\n")}${duda(f) ? `<div class="aviso">⚠ Ojo: el requisito nombra tu carrera dentro de un grupo de carreras, pero la disciplina que pide es <b>${esc(duda(f))}</b>. Confirma en SIMO que tu título sirve antes de inscribirte.</div>` : ""}</dd>` : ""}${f.experiencia ? `<dt>Experiencia</dt><dd>${esc(f.experiencia)}</dd>` : ""}
+      <dt>Funciones</dt><dd>${fun ? esc(fun) : E.funciones[p.id] ? "—" : "Cargando…"}</dd>
+      ${f.h && f.h.filter(v => v !== null).length > 1 ? `<dt>Inscritos día a día</dt><dd>${chispa(f.h, p.dias || [])}</dd>` : ""}
+      <dt title="De las carreras de la lista de casillas, las que esta plaza acepta. Todas las carreras que admite la plaza están arriba, en «Estudio».">Carreras de la lista</dt><dd>${esc(carreras.join(", ")) || "Ninguna de la lista"}<div class="sub">Solo las de la lista de casillas. Todas las carreras que acepta la plaza están arriba, en «Estudio».</div></dd></dl>
+      <div class="acciones"><button class="volver" data-simo="${esc(k)}" title="Copia el número de la OPEC y abre la oferta de empleos de SIMO: allá lo pegas en «Número de OPEC» para inscribirte">Copiar la OPEC y abrir SIMO ↗</button><button class="volver" data-copiar-opec="${esc(k)}">Compartir esta OPEC</button></div></td></tr>` : "";
+    return `<tr class="fila ${abierta ? "abierta" : ""}" data-fila="${esc(k)}" title="Toca para ver estudio, experiencia y funciones">
+      <td class="fav"><button class="estrella ${guardadas.has(k) ? "on" : ""}" data-fav="${esc(k)}" aria-pressed="${guardadas.has(k)}" aria-label="${guardadas.has(k) ? "Quitar de mis plazas" : "Guardar en mis plazas"}" title="${guardadas.has(k) ? "Quitar de mis plazas" : "Guardar en mis plazas"}">${guardadas.has(k) ? "★" : "☆"}</button></td>
+      <td class="num" data-l="Prob.">${prob(f) === null || prob(f) === undefined ? `<span class="prob" title="SIMO todavía no publica cuántas personas se inscribieron en esta plaza">sin datos</span>` : `<span class="prob ${claseProb(prob(f))}" title="${num(f.vacantes)} vacantes ÷ (${num(f.inscritos)} inscritos + 1)">${pct(prob(f))}</span>`}</td><td class="num" data-l="Vacantes">${num(f.vacantes)}${f.dv ? `<span class="delta ${f.dv > 0 ? "bien" : "mal"}" title="${f.dv > 0 ? "Hay" : "Quitaron"} ${Math.abs(f.dv)} vacante${Math.abs(f.dv) === 1 ? "" : "s"} ${f.dv > 0 ? "más" : ""} desde la búsqueda anterior">${f.dv > 0 ? "▲" : "▼"}${Math.abs(f.dv)}</span>` : ""}</td>
+      <td class="num" data-l="Inscritos">${num(f.inscritos)}${f.di ? `<span class="delta ${f.di > 0 ? "mal" : "bien"}" title="${Math.abs(f.di)} inscrito${Math.abs(f.di) === 1 ? "" : "s"} ${f.di > 0 ? "más" : "menos"} desde la búsqueda anterior">${f.di > 0 ? "▲" : "▼"}${Math.abs(f.di)}</span>` : ""}</td><td data-l="Cargo">${esc(f.cargo)}${f.nv ? `<span class="nueva" title="No estaba en la búsqueda anterior">nueva</span>` : ""}${f.grado && String(f.grado) !== "0" ? ` <span class="sub">grado ${esc(f.grado)}</span>` : ""}${duda(f) ? ` <span class="ojo" title="El requisito nombra tu carrera dentro de un grupo, pero pide la disciplina: ${esc(duda(f))}">⚠ pide otra carrera</span>` : ""}</td>
+      <td data-l="Entidad">${esc(f.entidad)}</td><td data-l="Municipio">${abierta ? esc(f.municipio) : lugaresCortos(f.municipio)}</td><td class="num" data-l="Salario">${f.salario ? "$" + num(Math.round(+f.salario) || f.salario) + (f.vigencia ? `<div class="sub anio" title="SIMO publica este salario con valores de ${esc(f.vigencia)}">de ${esc(f.vigencia)}</div>` : "") : ""}</td><td class="num sub" data-l="OPEC">${esc(k)}</td></tr>${det}`;
+  }).join("");
+  const nov = p.novedades, novTxt = nov ? novedadesTexto(enVista) : "";
+  const novHtml = !nov ? "" : `<div class="novedades"><span>${novTxt ? `<b>Qué cambió en estas plazas desde el ${fecha(nov.desde)}:</b> ${esc(novTxt)}.` : `Sin cambios en estas plazas desde el ${fecha(nov.desde)}.`}</span>
+      ${conCambios || E.soloNov ? `<button class="volver ${E.soloNov ? "on" : ""}" data-solo-nov aria-pressed="${!!E.soloNov}">${E.soloNov ? "✓ Viendo solo lo que cambió" : `Ver solo lo que cambió (${num(conCambios)})`}</button>` : ""}</div>`;
+  const titulo = E.ver ? (E.verMias ? "★ Mis plazas guardadas" : "Plazas que te compartieron") : nombreDep;
+  const bajo = E.ver ? ` · <button class="enlace" data-ver-todas>volver a todas las plazas</button>${E.ver.size ? ` · <button class="enlace" data-compartir-mias>compartir esta lista</button>` : ""}`
+    : (E.mun ? ` · <button class="enlace" data-mun="${esc(E.mun)}">ver todo el departamento</button>` : "") + (E.dep ? ` · <button class="enlace" data-pais>ver todo el país</button>` : " · toca un departamento para filtrar");
+  cont.innerHTML = `<div class="cab-tabla"><div><h2>${esc(titulo)}</h2><div class="sub">${num(filas.length)} OPEC${bajo}</div></div>
+      <label class="ordenar">Ordenar por <select data-ordenar>${ORDENES.map(([v, t]) => `<option value="${v}" ${v === E.orden.k + (E.orden.d > 0 ? "+" : "-") ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <input type="search" id="buscar" value="${esc(E.buscar)}" placeholder="Buscar municipio, entidad, cargo u OPEC…" aria-label="Buscar"></div>
+    ${filas.length ? `<div class="salidas"><span class="sub">${E.ver ? "Llévate esta lista:" : "Llévate estas plazas:"}</span>
+      <button class="volver" data-excel title="Descarga un archivo de Excel con estas ${num(filas.length)} plazas y todos sus datos">⬇ Excel</button>
+      <button class="volver" data-pdf title="Abre la ventana de imprimir; ahí puedes elegir «Guardar como PDF»">🖨 PDF o imprimir</button>
+      <button class="volver" data-correo title="Abre tu correo con la lista ya escrita; solo pones a quién va">✉ Enviar por correo</button></div>` : ""}
+    <details class="guia"><summary>¿Cómo leer esta tabla?</summary><ul>
+      <li><b>Probabilidad</b> = vacantes ÷ (inscritos + 1). El «+ 1» eres tú. Ejemplo: 3 vacantes y 5 inscritos dan 3 ÷ 6 = 50 %. «≥ 100 %» quiere decir que hoy hay más vacantes que personas inscritas.</li>
+      <li>Es una guía para escoger dónde hay menos competencia, <b>no una garantía</b>: la plaza la gana quien saque mejor puntaje en las pruebas, y los inscritos cambian hasta el último día.</li>
+      <li><b>▲ ▼</b> junto a un número: cuánto subió o bajó desde la búsqueda del día anterior. <b>nueva</b>: la plaza no estaba antes.</li>
+      <li>El año bajo el salario («de 2025») es el año de los valores que publica SIMO; el salario real se ajusta cada año.</li>
+      <li>Toca una fila para ver estudio, experiencia y funciones. La estrella ☆ la guarda en «Mis plazas» en este aparato.</li></ul></details>
+    ${graficas(p, filas, prob)}
+    ${dudaHtml}${novHtml}<div class="scroll"><table class="stack"><thead><tr><th><span class="sub" title="Guardar en mis plazas">★</span></th>${COLS.map(([k, t, c]) => `<th class="${c}" aria-sort="${E.orden.k === k ? (E.orden.d > 0 ? "ascending" : "descending") : "none"}"><button class="orden ${E.orden.k === k ? "on" : ""}" data-orden="${k}" title="Ordenar por esta columna">${t}${E.orden.k === k ? (E.orden.d > 0 ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead>
+    <tbody>${cuerpo || `<tr><td colspan="9" class="sub">${E.ver && !E.ver.size ? "Todavía no has guardado plazas de este concurso. Toca la estrella ☆ de una plaza para guardarla." : E.soloNov ? "Nada cambió en estas plazas." : "Nada coincide."}</td></tr>`}</tbody></table></div>
+    ${filas.length > E.mostrar ? `<button class="mas" data-mas>Mostrar más (${num(filas.length - E.mostrar)} restantes)</button>` : ""}`;
+  guardarEnlace();
+  if(E.abiertas.size && !E.funciones[p.id]) cargarFunciones(p);
+}
+async function cargarFunciones(p){
+  if(E.funciones[p.id] || E._cargando) return; E._cargando = true;
+  try { E.funciones[p.id] = expandirFunciones(await leer(`funciones_${p.id}.json`)); } catch(err){ E.funciones[p.id] = {}; }
+  E._cargando = false; pintarTabla();
+}
+
+// Abre un concurso; con «h» (lo leído del enlace) deja todo como lo dejó quien lo compartió.
+async function abrirProceso(id, h){
+  h = h || {};
+  E.actual = id; E.dep = h.d || null; E.mun = (h.d && h.m) || null; E.buscar = h.q || ""; E.abiertas.clear(); E.mostrar = 150;
+  E.nivel = h.n || ""; E.salario = +h.s || 0; E.ciudad = h.ci || "";
+  E.ver = h.f ? new Set(h.f.split(".").filter(Boolean)) : null; E.soloNov = h.nov === "1";
+  E.verMias = !!E.ver && [...E.ver].every(k => favsDe(id).has(k)) && E.ver.size === favsDe(id).size;
+  if(!E.filas[id]){ $("contenido").innerHTML = `<div class="tarjeta sub">Cargando…</div>`; E.filas[id] = expandir(await leer(`vacantes_${id}.json`)); }
+  const p = proceso();
+  if(h.c !== undefined) E.marcadas[id] = new Set(h.c.split(".").filter(x => x !== "").map(Number).filter(i => p.carreras[i]));
+  if(h.o !== undefined) E.extra[id] = h.o.split("|").map(s => s.trim()).filter(Boolean);
+  if(h.a){ E.abiertas.add(String(h.a)); if(!E.buscar) E.buscar = String(h.a); }
+  if(location.hash !== enlace()) history.pushState(null, "", enlace());
+  pintar();
+  if(h.a) $("opec")?.scrollIntoView({block: "start"});
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if(t.closest("[data-actualizar]")) return actualizar();
+  if(t.closest("[data-volver]")){ pintarInicio(); return scrollTo(0, 0); }
+  const pb = t.closest("[data-proc-buscar]"); if(pb){ await abrirProceso(pb.dataset.procBuscar, {c: "", o: E.inicioQ}); return scrollTo(0, 0); }
+  const pm = t.closest("[data-proc-mias]"); if(pm){ await abrirProceso(pm.dataset.procMias, {f: [...favsDe(pm.dataset.procMias)].join(".")}); return $("opec")?.scrollIntoView({block: "start"}); }
+  const pr = t.closest("[data-proc]"); if(pr){ await abrirProceso(pr.dataset.proc); return scrollTo(0, 0); }
+  const p = proceso(); if(!p) return;
+  const fv = t.closest("[data-fav]");
+  if(fv){ const g = alternarFav(p.id, fv.dataset.fav); if(E.ver && E.verMias) E.ver = new Set(g); const y = scrollY; pintar(); return scrollTo(0, y); }
+  if(t.closest("[data-mias]")){ E.ver = favsDe(p.id); E.verMias = true; E.soloNov = false; E.buscar = ""; E.mostrar = 150; pintar(); return $("opec").scrollIntoView({block: "start"}); }
+  if(t.closest("[data-ver-todas]")){ E.ver = null; E.mostrar = 150; return pintarTabla(); }
+  if(t.closest("[data-sin-dudas]")){ E.sinDudas = !E.sinDudas; E.mostrar = 150; return pintarTabla(); }
+  const ce = t.closest("[data-g-celda]");
+  if(ce){ const [i, ab] = ce.dataset.gCelda.split("|"), pr = proceso(); if(+i >= 0) E.marcadas[pr.id] = new Set([+i]); E.dep = ab; E.mun = null; E.mostrar = 150; pintar(); $("opec").scrollIntoView({behavior: "smooth", block: "start"}); return; }
+  if(t.closest("[data-solo-nov]")){ E.soloNov = !E.soloNov; E.mostrar = 150; return pintarTabla(); }
+  if(t.closest("[data-calendario]")) return calendario(p);
+  if(t.closest("[data-excel]")) return descargarExcel(p);
+  if(t.closest("[data-pdf]")) return imprimir();
+  if(t.closest("[data-correo]")) return enviarCorreo(p);
+  const sm = t.closest("[data-compartir-mias]"); if(sm){ return avisar(sm, await compartir(location.origin + location.pathname + enlace(), "Plazas · " + corto(p.nombre))); }
+  if(t.closest("[data-depto],[data-mun],[data-pais],[data-todas],[data-ninguna],[data-quitar]")) E.ver = null;
+  const sh = t.closest("[data-compartir]"); if(sh){ return avisar(sh, await compartir(location.origin + location.pathname + enlace(), "Vacantes · " + corto(p.nombre))); }
+  const gb = t.closest("[data-g-buscar]");
+  if(gb){ E.buscar = gb.dataset.gBuscar; E.mostrar = 150; pintarTabla(); const tb = document.querySelector("#opec table"); if(tb) tb.scrollIntoView({behavior: "smooth", block: "start"}); return; }
+  const gn = t.closest("[data-g-nivel]"), gs = t.closest("[data-g-salario]");
+  if(gn || gs){ const y = scrollY;
+    if(gn){ const n = gn.dataset.gNivel; E.nivel = E.nivel === n || n === "Sin nivel" ? "" : n; }
+    else { const s = +gs.dataset.gSalario; E.salario = E.salario === s ? 0 : SALARIOS.filter(x => x <= s).pop() || 0; }
+    E.ver = null; E.mostrar = 150; pintar(); scrollTo(0, y); return; }
+  const si = t.closest("[data-simo]");
+  if(si){ window.open("https://simo.cnsc.gov.co/#ofertaEmpleo", "_blank", "noopener"); try { await navigator.clipboard.writeText(si.dataset.simo); avisar(si, "OPEC copiada: pégala en SIMO"); } catch(err){} return; }
+  const th = t.closest("[data-orden]");
+  if(th){ const k = th.dataset.orden; E.orden = E.orden.k === k ? {k, d: -E.orden.d} : {k, d: ["cargo", "entidad", "municipio", "opec"].includes(k) ? 1 : -1}; E.mostrar = 150; return pintarTabla(); }
+  const so = t.closest("[data-copiar-opec]"); if(so){ return avisar(so, await compartir(location.origin + location.pathname + enlace({q: so.dataset.copiarOpec, a: so.dataset.copiarOpec, d: ""}).replace(/&d=(?=&|$)/, ""), "OPEC " + so.dataset.copiarOpec)); }
+  if(t.closest("[data-todas]")){ E.marcadas[p.id] = porDefecto(p); return pintar(); }
+  if(t.closest("[data-ninguna]")){ E.marcadas[p.id] = new Set(); E.extra[p.id] = []; return pintar(); }
+  const qx = t.closest("[data-quitar]"); if(qx){ extras(p).splice(+qx.dataset.quitar, 1); return pintar(); }
+  const lento = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if(t.closest("[data-pais]")){ E.dep = null; E.mun = null; E.mostrar = 150; pintar(); return; }
+  const mu = t.closest("[data-mun]");
+  if(mu){ E.mun = E.mun === mu.dataset.mun ? null : mu.dataset.mun; E.mostrar = 150; pintar(); if(E.mun) $("opec").scrollIntoView({behavior: lento, block: "start"}); return; }
+  const d = t.closest("[data-depto]");
+  if(d){ E.mun = null; E.dep = E.dep === d.dataset.depto ? null : d.dataset.depto; E.mostrar = 150; pintar(); if(E.dep) $("opec").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); return; }
+  if(t.closest("[data-mas]")){ E.mostrar += 150; return pintarTabla(); }
+  if(t.closest(".acciones")) return;
+  const f = t.closest("tr[data-fila]");
+  if(f){ const k = f.dataset.fila; E.abiertas.has(k) ? E.abiertas.delete(k) : E.abiertas.add(k); pintarTabla(); }
+});
+document.addEventListener("submit", e => {
+  if(e.target.closest("[data-buscar-inicio]")){
+    e.preventDefault();
+    const q = $("q-inicio").value.trim().replace(/\s+/g, " ");
+    if(claveExtra(q).length < 3){ E.inicioQ = q; E.inicioRes = null; return pintarInicio(); }
+    return buscarInicio(q);
+  }
+  if(!e.target.closest("[data-otra]")) return;
+  e.preventDefault(); E.ver = null;
+  const p = proceso(), v = $("otra").value.trim().replace(/\s+/g, " ");
+  if(v.length < 3 || extras(p).some(w => claveExtra(w) === claveExtra(v))) return;
+  // La primera carrera escrita reemplaza la lista que venía marcada: quien busca la suya quiere ver solo la suya.
+  const def = [...porDefecto(p)].sort().join(), ahora = [...marcadas(p)].sort().join();
+  if(!extras(p).length && ahora === def) E.marcadas[p.id] = new Set();
+  extras(p).push(v); E.mostrar = 150; const y = scrollY; pintar(); scrollTo(0, y);
+});
+document.addEventListener("change", e => {
+  const p = proceso(); if(!p) return;
+  const y = scrollY;
+  const c = e.target.closest("[data-casilla]");
+  if(c){ const m = marcadas(p), i = +c.dataset.casilla; c.checked ? m.add(i) : m.delete(i); }
+  else if(e.target.matches("[data-nivel]")) E.nivel = e.target.value;
+  else if(e.target.matches("[data-salario]")) E.salario = +e.target.value;
+  else if(e.target.matches("[data-ciudad]")) E.ciudad = e.target.value.trim();
+  else if(e.target.matches("[data-ordenar]")){ const v = e.target.value; E.orden = {k: v.slice(0, -1), d: v.endsWith("+") ? 1 : -1}; E.mostrar = 150; return pintarTabla(); }
+  else return;
+  E.ver = null; E.mostrar = 150; pintar(); scrollTo(0, y);
+});
+document.addEventListener("input", e => {
+  if(e.target.id !== "buscar") return;
+  E.buscar = e.target.value; E.mostrar = 150; const pos = e.target.selectionStart;
+  pintarTabla(); const b = $("buscar"); b.focus(); b.setSelectionRange(pos, pos);
+});
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]"); if(!t){ tip.style.display = "none"; return; }
+  const [a, b] = t.dataset.tip.split("|"); tip.innerHTML = `<b>${a}</b><br>${b}`; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = (e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 16) + "px";
+});
+
+// Primero se elige el concurso (salvo que el enlace ya traiga uno, o que solo haya uno).
+const ir = () => { const h = leerEnlace();
+  const cerrado = h.p && !E.procesos.some(p => p.id === h.p) && ((E.datos && E.datos.cerrados) || []).find(c => c.id === h.p);
+  E.avisoInicio = cerrado ? `El concurso «${corto(cerrado.nombre)}» cerró inscripciones el ${fecha(cerrado.cierre)} y ya no se muestra aquí. Estos son los concursos que siguen abiertos.` : "";
+  if(cerrado && E.procesos.length) return pintarInicio();
+  return E.procesos.some(p => p.id === h.p) ? abrirProceso(h.p, h) : E.procesos.length === 1 ? abrirProceso(E.procesos[0].id) : pintarInicio(); };
+function recibir(datos, aviso){
+  E.procesos = datos.procesos; VERSION_DATOS = datos.actualizado || ""; E.datos = datos;
+  $("carreras").innerHTML = (datos.sugerencias || []).map(s => `<option value="${esc(s)}"></option>`).join("");   // texto predictivo
+  pintarSello(datos, aviso);
+  $("pie").textContent = `Datos de SIMO (CNSC), actualizados el ${fecha(datos.actualizado)}. Probabilidad = vacantes ÷ (inscritos + 1). Mapas con los límites de departamentos y municipios del DANE.`;
+}
+// «↻ Actualizar»: trae lo último que publicó el computador y, si no hay nada más nuevo, le pide que busque otra vez.
+async function actualizar(){
+  const b = document.querySelector("[data-actualizar]"); if(b){ b.disabled = true; b.textContent = "Buscando lo último…"; }
+  try {
+    const r = await fetch("procesos.json?v=" + Date.now(), {cache: "no-store"}); if(!r.ok) throw new Error("procesos.json");
+    const datos = await r.json();
+    if((datos.actualizado || "") !== VERSION_DATOS) return cargarNuevos(datos, "✓ Datos nuevos cargados");
+    await pedirBusqueda();
+  } catch(err){ pintarSello(E.datos, "No pude actualizar: revisa tu conexión"); }
+}
+async function cargarNuevos(datos, aviso){
+  E.filas = {}; E.funciones = {}; E.inicioRes = null;
+  recibir(datos, aviso);
+  const y = scrollY; await ir(); scrollTo(0, y);
+}
+// La búsqueda en SIMO corre en el computador de quien publica la página. Esta página le deja el pedido en un buzón
+// (ntfy.sh) y el computador, si está prendido, contesta por otro: «buscando», «reciente», «lista» o «fallo».
+const horaDe = iso => new Date(iso.length === 16 ? iso + ":00" : iso).toLocaleTimeString("es-CO", {hour: "numeric", minute: "2-digit"}).replace(/\.$/, "");
+async function estadoComputador(){
+  const c = E.datos && E.datos.canal; if(!c) return null;
+  try {
+    const r = await fetch(`${c.servidor}/${c.estado}/json?poll=1&since=3h`, {cache: "no-store"}); if(!r.ok) return null;
+    const ms = (await r.text()).split("\n").filter(Boolean).map(l => JSON.parse(l)).filter(m => m.event === "message");
+    if(!ms.length) return null;
+    const u = ms[ms.length - 1]; return {...JSON.parse(u.message), _t: u.time};
+  } catch(err){ return null; }
+}
+const SIN_RESPUESTA = "El computador que hace la búsqueda no respondió: puede estar apagado o sin internet. Cuando está prendido busca solo cada mañana y cada tarde.";
+const textoBuscando = e => `⏳ El computador está buscando en SIMO desde las ${horaDe(e.desde)}. Tarda entre 30 y 50 minutos; esta página se actualiza sola cuando termine.`;
+async function pedirBusqueda(){
+  const c = E.datos.canal;
+  if(!c) return pintarSello(E.datos, "✓ No hay una búsqueda más nueva que esta. El computador vuelve a buscar en SIMO cada mañana y cada tarde.");
+  let e = await estadoComputador();
+  if(e && e.e === "buscando" && Date.now() / 1000 - e._t < 100 * 60){ vigilar(); return pintarSello(E.datos, textoBuscando(e)); }
+  const t0 = Math.floor(Date.now() / 1000) - 3;
+  const b = document.querySelector("[data-actualizar]"); if(b){ b.disabled = true; b.textContent = "Pidiendo la búsqueda…"; }
+  try { await fetch(`${c.servidor}/${c.pedir}`, {method: "POST", body: "buscar"}); } catch(err){ return pintarSello(E.datos, "No pude enviar el pedido: revisa tu conexión"); }
+  for(let i = 0; i < 12; i++){
+    await new Promise(r => setTimeout(r, 2000));
+    e = await estadoComputador();
+    if(e && e._t >= t0) break; e = null;
+  }
+  if(!e) return pintarSello(E.datos, SIN_RESPUESTA);
+  if(e.e === "buscando"){ vigilar(); return pintarSello(E.datos, "✓ Pedido recibido. " + textoBuscando(e).slice(2)); }
+  if(e.e === "reciente") return pintarSello(E.datos, `✓ Esta búsqueda es reciente (terminó a las ${horaDe(e.fin)}). Para no recargar a SIMO, se puede pedir otra desde las ${horaDe(e.puede)}.`);
+  if(e.e === "lista"){ const r = await fetch("procesos.json?v=" + Date.now(), {cache: "no-store"}); return cargarNuevos(await r.json(), "✓ Datos nuevos cargados"); }
+  pintarSello(E.datos, "El computador recibió el pedido pero no pudo empezar la búsqueda. Intenta más tarde.");
+}
+// Mientras el computador busca, la página revisa cada 2 minutos si ya se publicó lo nuevo y lo carga sola.
+function vigilar(){
+  if(E._vigia) return;
+  const fin = Date.now() + 100 * 60 * 1000;
+  E._vigia = setInterval(async () => {
+    if(Date.now() > fin){ clearInterval(E._vigia); E._vigia = null; return; }
+    try {
+      const r = await fetch("procesos.json?v=" + Date.now(), {cache: "no-store"}); if(!r.ok) return;
+      const datos = await r.json();
+      if((datos.actualizado || "") !== VERSION_DATOS){ clearInterval(E._vigia); E._vigia = null; cargarNuevos(datos, "✓ Búsqueda terminada: datos nuevos cargados"); }
+    } catch(err){}
+  }, 120000);
+}
+(async () => {
+  try {
+    const [datos, mapa] = await Promise.all([leer("procesos.json"), leer("colombia_mapa.json").catch(() => null)]);
+    E.mapa = mapa; recibir(datos);
+    if(!E.procesos.length){ $("intro").textContent = "No hay procesos con vacantes para mostrar."; return; }
+    await ir();
+    addEventListener("popstate", ir);
+  } catch(err){ console.error(err); $("intro").textContent = "No pude cargar las vacantes."; }
+})();
+}
+</script>
+</body>
+</html>
